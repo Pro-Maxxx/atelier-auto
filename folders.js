@@ -42,18 +42,18 @@ async function autoCopy(rows){
 }
 function folderUI(){
  const place=$('#folder');
- place.innerHTML='<h2>Dossier photos</h2><p class="hint">Les photos restent dans le navigateur. Tu peux aussi les copier dans un dossier local Atelier Auto, classées par véhicule. Les copies ne sont jamais supprimées automatiquement.</p>';
- if(!window.showDirectoryPicker){place.innerHTML+='<p>Ce navigateur ne permet pas de choisir un dossier. Télécharge le ZIP ci-dessous et extrais le dossier Atelier Auto.</p>';return}
+ place.innerHTML='<h2>Dossier photos</h2><p class="hint">Les photos restent dans le navigateur. Tu peux aussi les copier dans un dossier local Prépa-Auto By Maxxx, classées par véhicule. Les copies ne sont jamais supprimées automatiquement.</p>';
+ if(!window.showDirectoryPicker){place.innerHTML+='<p>Ce navigateur ne permet pas de choisir un dossier. Télécharge le ZIP ci-dessous et extrais le dossier Prépa-Auto By Maxxx.</p>';return}
  place.innerHTML+='<button class="secondary" id="chooseDir">'+(photoDir?'Changer de dossier':'Choisir le dossier local')+'</button>'+(photoDir?'<button class="secondary" id="syncDir">Recopier les photos manquantes</button><button class="danger" id="stopDir">Arrêter la copie automatique</button>':'')+'<p class="hint" id="dirResult"></p>';
  const result=$('#dirResult');
  async function connect(choose){
  try{
  if(choose){
  const root=await showDirectoryPicker({mode:'readwrite',id:'atelier-auto'});
- photoDir=root.name==='Atelier Auto'?root:await root.getDirectoryHandle('Atelier Auto',{create:true});
+ photoDir=['Atelier Auto','Prépa-Auto By Maxxx'].includes(root.name)?root:await root.getDirectoryHandle('Prépa-Auto By Maxxx',{create:true});
  await folderSetting(photoDir);
  }else if(await photoDir.requestPermission({mode:'readwrite'})!=='granted')throw Error();
- result.textContent='Copie en cours…';await copyPics(records);folderUI();$('#dirResult').textContent='Dossier Atelier Auto à jour.'
+ result.textContent='Copie en cours…';await copyPics(records);folderUI();$('#dirResult').textContent='Dossier '+photoDir.name+' à jour.'
  }catch(err){if(err.name!=='AbortError')result.textContent='Copie incomplète. Vérifie les droits et l’espace disponible ou utilise le ZIP.'}
  }
  $('#chooseDir').onclick=()=>connect(true);

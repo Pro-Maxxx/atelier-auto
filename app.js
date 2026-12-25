@@ -136,11 +136,11 @@ function backup(){
  const files={},meta=[];let i=0;
  for(const r of records){
  const photos=[];
- for(const p of r.photos){const file='Atelier Auto/'+key(r.plate)+'_photos/'+(++i)+'.'+(p.blob.type.split('/')[1].replace(/[^a-z0-9]/gi,'')||'jpg');files[file]=new Uint8Array(await p.blob.arrayBuffer());photos.push({kind:p.kind,time:p.time,note:p.note,file,type:p.blob.type})}
+ for(const p of r.photos){const file='Prépa-Auto By Maxxx/'+key(r.plate)+'_photos/'+(++i)+'.'+(p.blob.type.split('/')[1].replace(/[^a-z0-9]/gi,'')||'jpg');files[file]=new Uint8Array(await p.blob.arrayBuffer());photos.push({kind:p.kind,time:p.time,note:p.note,file,type:p.blob.type})}
  meta.push({...r,photos})
  }
  files['atelier.json']=fflate.strToU8(JSON.stringify(meta,null,2));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}));a.download='Atelier-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);result.textContent='Téléchargement demandé. Vérifie le fichier dans Téléchargements.'
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}));a.download='Prépa-Auto By Maxxx-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);result.textContent='Téléchargement demandé. Vérifie le fichier dans Téléchargements.'
  }catch{result.textContent='Export impossible. Vérifie l’espace disponible.'}finally{btn.disabled=false}
  };
  $('#import').onchange=async e=>{
