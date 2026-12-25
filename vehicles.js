@@ -4,11 +4,17 @@ const catalog={
  Volkswagen:'Polo|Polo GTI|Golf|Golf GTI|Golf GTD|Golf GTE|Golf R|Golf SW|Golf Plus|Golf Sportsvan|Golf Alltrack|Golf Cabriolet|e-Golf|T-Cross|T-Roc|T-Roc Cabriolet|Taigo|Tiguan|Tiguan Allspace|Tayron|Touareg|Touran|Passat|Passat SW|Passat Alltrack|Passat CC|Arteon|Arteon Shooting Brake|ID. Polo|ID. Cross|ID.3|ID.3 Neo|ID.4|ID.5|ID.6|ID.7|ID.7 Tourer|ID. Buzz|ID. Buzz Cargo|ID. Tiguan|Caddy|Caddy Cargo|Caddy Maxi|California|Grand California|Caravelle|Multivan|Transporter|Crafter|e-Crafter|Amarok|Combi|LT|Sharan|up!|e-up!|Lupo|Fox|Bora|Jetta|Vento|Santana|Derby|Scirocco|Corrado|Eos|CC|Phaeton|Coccinelle|New Beetle|Karmann Ghia|Atlas|Taos|Virtus|Saveiro|CrossPolo|Iltis|Kübelwagen|Type 3|Type 4|XL1',
  SEAT:'Ibiza|Ibiza SC|Ibiza ST|Leon|Leon SC|Leon ST|Leon Sportstourer|Leon X-Perience|Arona|Ateca|Tarraco|Alhambra|Altea|Altea XL|Altea Freetrack|Toledo|Mii|Mii electric|Córdoba|Exeo|Exeo ST|Arosa|Inca|Marbella|Malaga|Ronda|Terra|Fura|Panda|Ritmo|600|800|850|1200 Sport|124|127|128|131|132|133|1400|1430|1500',
  'Škoda':'Fabia|Fabia Combi|Scala|Octavia|Octavia Combi|Octavia RS|Octavia Combi RS|Octavia Scout|Superb|Superb Combi|Kamiq|Karoq|Kodiaq|Kodiaq RS|Elroq|Elroq RS|Enyaq|Enyaq Coupé|Enyaq RS|Enyaq Coupé RS|Epiq|Peaq|Citigo|Citigo e iV|Rapid|Rapid Spaceback|Roomster|Yeti|Praktik|Felicia|Favorit|Forman|Pick-up|Kushaq|Kylaq|Slavia|Kodiaq GT|100|110|105|120|130|135|136|1000 MB|Estelle|Popular|Spartak',
- CUPRA:'Ateca|Born|Formentor|Leon|Leon Sportstourer|Raval|Tavascan|Terramar'
+ CUPRA:'Ateca|Born|Formentor|Leon|Leon Sportstourer|Raval|Tavascan|Terramar',
+ 'VW Utilitaires':'Caddy|Caddy Cargo|Caddy Maxi|ID. Buzz|ID. Buzz Cargo|Transporter|Caravelle|Multivan|California|Grand California|Crafter|e-Crafter|Amarok|LT|Combi',
+ Porsche:'911|718 Boxster|718 Cayman|Boxster|Cayman|Cayenne|Cayenne Coupé|Macan|Panamera|Taycan|Taycan Cross Turismo|Taycan Sport Turismo|356|912|914|918 Spyder|924|928|944|959|968|Carrera GT',
+ Bentley:'Bentayga|Continental GT|Continental GTC|Flying Spur|Mulsanne|Arnage|Azure|Brooklands|Batur|Bacalar|Turbo R',
+ Lamborghini:'Urus|Revuelto|Temerario|Huracán|Aventador|Gallardo|Murciélago|Diablo|Countach|Miura|Espada|LM002|Sián|Reventón',
+ Ducati:'Monster|Panigale V2|Panigale V4|Multistrada V2|Multistrada V4|Diavel|XDiavel|DesertX|Scrambler|Hypermotard|Streetfighter V2|Streetfighter V4|SuperSport|Multistrada|Hypermotard 698 Mono'
 };
+const logos={"Audi":"audi.png","Volkswagen":"volkswagen.png","SEAT":"seat.jpg","Škoda":"skoda.png","CUPRA":"cupra.jpg","VW Utilitaires":"volkswagen-commercial-vehicles.png","Porsche":"porsche.jpg","Bentley":"bentley.jpg","Lamborghini":"automobili-lamborghini.png","Ducati":"ducati.png"};
 function vehiclePicker(value){
  const brand=Object.keys(catalog).find(b=>value===b||value.startsWith(b+' '))||(value?'Autre':'Audi');
- $('#brands').innerHTML=[...Object.keys(catalog),'Autre'].map(b=>`<label><input type="radio" name="brand" value="${b}" ${brand===b?'checked':''}><span>${b}</span></label>`).join('');
+ $('#brands').innerHTML=[...Object.keys(catalog),'Autre'].map(b=>`<label><input type="radio" name="brand" value="${b}" ${brand===b?'checked':''}><span>${logos[b]?'<img alt="" src="logos/'+logos[b]+'">':''}${b}</span></label>`).join('');
  function options(b,v=''){
  const values=catalog[b]?.split('|')||[];
  const custom=b==='Autre'||(v&&v!==b&&!values.some(m=>b+' '+m===v));
@@ -16,7 +22,7 @@ function vehiclePicker(value){
  $('#model').hidden=b==='Autre';
  $('#model').value=custom?'other':v===b?'':v;
  $('#custom').hidden=!custom;$('#custom').value=custom?v:'';
- $('#model').onchange=()=>{$('#custom').hidden=$('#model').value!=='other';if(!$('#custom').value&&b!=='Autre')$('#custom').value=b+' '}
+ $('#model').onchange=()=>{$('#custom').hidden=$('#model').value!=='other';if(!$('#custom').value&&b!=='Autre')$('#custom').value=b+' ';modelButton()};modelButton()
  }
  options(brand,value.trim());
  $('#brands').onchange=e=>options(e.target.value)

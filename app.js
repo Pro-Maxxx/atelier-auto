@@ -35,11 +35,11 @@ async function init(){
 }
 function home(){
  reset();draft=null;dirty=false;group='';
- app.innerHTML=`<nav><button aria-pressed="${!road}">Préparation</button><button aria-pressed="${road}">Mise à la route</button></nav><button class="hero"><strong>${road?"Nouvelle mise<br>à la route":"Nouvelle<br>préparation"}</strong><span class="plus">${icon('plus')}</span><img alt="" src="car.svg"></button>
+ app.innerHTML=`<nav><button aria-pressed="${!road}">Préparation</button><button aria-pressed="${road}">Mise à la route</button></nav>${showcase()}<button class="hero"><strong>${road?"Nouvelle mise à la route":"Nouvelle préparation"}</strong><span class="plus">${icon('plus')}</span></button>${logoStrip()}
  <div class="bar"><h1>${road?"Mises à la route":"Mon garage"}</h1><span class="counter">${new Set(records.filter(r=>!!r.road===road).map(r=>key(r.plate))).size}</span></div>
  <label class="search">${icon('search')}<input type="search" placeholder="Rechercher une plaque, un modèle…" value="${esc(query)}" aria-label="Rechercher"></label><div id="list"></div>
- <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button>`;
- $('#manage').onclick=backup;
+ <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
+ slides();$('#manage').onclick=backup;$('#credits').onclick=creditPage;
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=!!i;query='';home()});
  $('.hero').onclick=()=>edit();$('.search input').oninput=e=>{query=e.target.value;list()};list()
 }
@@ -72,11 +72,11 @@ function edit(r,prev){
  const d=draft;const isRoad=!!d.road;
  app.innerHTML=pageHeading(isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`<small>${date(d.time)}</small>
  <section class="card"><h2>Véhicule</h2><label class="field" for="plate">${isRoad?'Immatriculation ou numéro de châssis *':'Immatriculation *'}</label><input id="plate" maxlength="24" autocomplete="off" placeholder="AA-123-AA" value="${esc(d.plate)}">
- <small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="model">Modèle</label><select id="model"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
+ <small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
  <label class="pick">${icon('camera')} Photographier la plaque<input id="plateCam" type="file" accept="image/*" capture="environment"></label><div id="plates"></div></section>
  ${isRoad?roadForm(d):`<section class="card"><h2>État à l’arrivée</h2><div class="options">${levels.map(l=>`<label><input type="radio" name="level" value="${l}" ${d.level===l?'checked':''}><span>${l}</span></label>`).join('')}</div>
  <label class="field" for="notes">Observations</label><textarea id="notes" placeholder="Taches, rayures, zones à traiter…">${esc(d.notes)}</textarea></section>`}
- <section class="card"><h2>Photos de l’intervention</h2>${isRoad?`<label class="pick">${icon("camera")} Photographier le logiciel<input id="screenCam" type="file" accept="image/*" capture="environment"></label><p class="hint">Indique le contrôle et sa date dans la légende.</p>`:""}<div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
+ <section class="card"><h2>Photos de l’intervention</h2>${isRoad?`<div class="row"><img alt="" width="44" src="logos/odis.svg"><strong>Diagnostic ODIS</strong></div><label class="pick">${icon("camera")} Photographier ODIS ou un autre logiciel<input id="screenCam" type="file" accept="image/*" capture="environment"></label><p class="hint">Indique le contrôle et sa date dans la légende.</p>`:""}<div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
  <section class="card" ${isRoad?"hidden":""}><h2>Matériel et produits</h2>${gear.map(g=>`<label class="check"><input type="checkbox" value="${g}" ${d.tools.includes(g)?'checked':''}>${g}</label>`).join('')}
  <label class="field" for="other">Autres produits ou outils</label><input id="other" value="${esc(d.other)}"></section>
  <div class="dock"><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
