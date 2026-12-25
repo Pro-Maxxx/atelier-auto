@@ -40,7 +40,7 @@ function modelButton(){
 async function creditPage(){
  await readyPhotos;
  const links=credits.map(c=>'<p><b>'+esc(c.model)+'</b><br><a href="'+esc(c.page)+'" rel="noreferrer" target="_blank">'+esc(c.author)+'</a> · '+(c.link?'<a rel="noreferrer" target="_blank" href="'+esc(c.link)+'">'+esc(c.license)+'</a>':esc(c.license))+'</p>');
- show('<h2>Crédits photos</h2><p>Visuels de Wikimedia Commons, d’Audi et de Ducati. Modèles et finitions présentés à titre indicatif.</p><p>Logos des marques · <a target="_blank" rel="noreferrer" href="https://www.volkswagen-group.com/en/brands-and-brand-groups-15811">Volkswagen Group</a>. Icône de diagnostic indépendante.</p><div class="creditList">'+links.join('')+'</div>')
+ show('<h2>Crédits photos</h2><p>Visuels des constructeurs, de la presse automobile, des archives de catalogues et de Wikimedia Commons. Modèles et finitions présentés à titre indicatif.</p><p>Logos des marques · <a target="_blank" rel="noreferrer" href="https://www.volkswagen-group.com/en/brands-and-brand-groups-15811">Volkswagen Group</a>. Icône de diagnostic indépendante.</p><div class="creditList">'+links.join('')+'</div>')
 }
 const concepts=['Concept C','activesphere','grandsphere'];
 function showcase(){
@@ -51,3 +51,4 @@ function slides(){
  line.onscroll=()=>{const active=Math.round(line.scrollLeft/line.clientWidth);dots.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)))};
  dots.forEach((b,i)=>b.onclick=()=>line.scrollTo({left:line.clientWidth*i,behavior:'smooth'}))
 }
+

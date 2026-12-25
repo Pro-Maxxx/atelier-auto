@@ -1,4 +1,4 @@
-const CACHE='atelier-auto-v4';
+const CACHE='atelier-auto-v5';
 const base=self.registration.scope;
 const urls=['./','index.html','app.js','vehicles.js','folders.js','style.css','conceptc.jpg','activesphere.jpg','grandsphere.jpg','gallery.js','catalog.zip','icon.svg','zip.js','manifest.webmanifest','192.png','512.png','logos/audi.png','logos/volkswagen.png','logos/seat.jpg','logos/skoda.png','logos/cupra.jpg','logos/volkswagen-commercial-vehicles.png','logos/porsche.jpg','logos/bentley.jpg','logos/automobili-lamborghini.png','logos/ducati.png','logos/odis.svg'].map(f=>new URL(f,base).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(urls.map(url=>new Request(url,{cache:'reload'}))))));
@@ -6,3 +6,4 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of awai
 self.addEventListener('fetch',e=>{
  if(e.request.method==='GET'&&urls.includes(e.request.url))e.respondWith(caches.open(CACHE).then(async c=>await c.match(e.request)||fetch(e.request)))
 });
+
