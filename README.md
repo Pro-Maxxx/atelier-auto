@@ -27,3 +27,11 @@ Le deuxième onglet suit les réceptions, les contrôles batterie datés, les an
 Dans « Dossier photos et sauvegarde », choisir un dossier du stockage interne, par exemple Images. Un sous-dossier Prépa-Auto By Maxxx y sera créé. La première copie reprend les photos existantes, puis chaque enregistrement copie les photos de la fiche. Si une autorisation expire, relancer la copie depuis ce menu. Le dossier contient les images originales, sans les notes. Les suppressions de fiches ne suppriment pas ces copies. Sans accès aux dossiers, extraire le ZIP de sauvegarde.
 
 Les visuels des dix marques proviennent de [Volkswagen Group](https://www.volkswagen-group.com/en/brands-and-brand-groups-15811). Le pictogramme de diagnostic ODIS est une illustration indépendante.
+
+## Scanner une plaque ou un VIN
+
+Dans les deux formulaires, saisir la référence ou sélectionner « Scanner une plaque ou un VIN ». Dans le garage, le bouton de cadrage à droite de la recherche effectue la même lecture. Choisir le type, viser une ligne de texte, lire et vérifier avant validation. Le mode VIN vérifie la longueur et les caractères autorisés, sans certifier le véhicule. Certains navigateurs prennent également en charge la détection de codes-barres. En cas de reflet, de flou ou de refus de caméra, utiliser une photo existante ou saisir le numéro.
+
+Le scanner traite la zone cadrée sur l’appareil, sans envoi externe ni conservation de la capture dans la fiche. Le bouton de photo de plaque reste indépendant. Le mode hors connexion nécessite un chargement en ligne complet de la mise à jour.
+
+Les fichiers du dossier ocr proviennent de Tesseract.js 7.0.0 et tesseract.js-core 7.0.0 (Apache 2.0, licences incluses). Le modèle anglais est issu de @tesseract.js-data/eng 1.0.0, variante 4.0.0_best_int de Tesseract, décompressée pour un accès local.

@@ -20,3 +20,11 @@ dialog:has(#gallery){width:min(96%,600px);padding:14px}
 @media(max-width:360px){#gallery{grid-template-columns:repeat(2,minmax(0,1fr));--photo:76px}}
 @media(min-width:560px){#gallery{grid-template-columns:repeat(4,minmax(0,1fr));--photo:85px}}
 #gallery button span{text-wrap:balance;hyphens:none}
+#scanPlate,#findScan{background:#1b2223;color:white;min-height:48px}#scanPlate{margin-top:9px;width:100%;font-size:15px}#scanPlate svg,#findScan svg{color:#c1fa53}#findScan{width:50px;flex-shrink:0}.findCar label{min-width:0;flex:1}
+#plate,#foundCode{font-size:clamp(15px,4.6vw,19px);font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+dialog.scanning{width:min(95%,530px);padding:17px;max-height:94dvh}#scanType{display:flex;gap:6px;padding:4px;background:#eef0ec;border-radius:14px}
+#scanType button{flex:1}#scanType button[aria-pressed=true]{color:white;background:#202728}#scanType button:disabled{opacity:1}
+#finder{position:relative;background:#141719;aspect-ratio:16/9;overflow:hidden;border-radius:14px}#finder video,#finder canvas{width:100%;height:100%;object-fit:cover;display:block}#finder canvas{touch-action:none}
+#aim{width:90%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:5px;outline:2px solid #c1fa53;box-shadow:0 0 0 100vmax #0008;pointer-events:none}
+#adjust{margin-top:8px}#adjust label{display:flex;align-items:center;gap:10px;font-size:14px}#magnify{padding:0;accent-color:#324821}
+#sample{display:block;width:100%;border-radius:6px}#scanFiles label{font-size:13px;text-align:center}#scanHelp{display:block;margin-top:8px}.scanning .local{margin:14px 0 0;font-size:12px}.scanning .bar{margin-bottom:10px}.scanning .hint{margin:12px 0}.scanning #readNow{margin-top:2px}

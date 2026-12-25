@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal');
 let road=false;
 const paths={
+scan:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20',
 backup:'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8',
 car:'M3 11l3-6h12l3 6M2 12l1-1h18l1 1v6H2zM5 18v2m14-2v2M5 14h2m10 0h2',
 camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -37,9 +38,9 @@ function home(){
  reset();draft=null;dirty=false;group='';
  app.innerHTML=`<nav><button aria-pressed="${!road}">Préparation</button><button aria-pressed="${road}">Mise à la route</button></nav>${showcase()}<button class="hero"><strong>${road?"Nouvelle mise à la route":"Nouvelle préparation"}</strong><span class="plus">${icon('plus')}</span></button>${logoStrip()}
  <div class="bar"><h1>${road?"Mises à la route":"Mon garage"}</h1><span class="counter">${new Set(records.filter(r=>!!r.road===road).map(r=>key(r.plate))).size}</span></div>
- <label class="search">${icon('search')}<input type="search" placeholder="Rechercher une plaque, un modèle…" value="${esc(query)}" aria-label="Rechercher"></label><div id="list"></div>
+ <div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="Plaque, VIN ou modèle…" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>
  <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
- slides();$('#manage').onclick=backup;$('#credits').onclick=creditPage;
+ $('#findScan').onclick=()=>openScanner($('.search input'),road);slides();$('#manage').onclick=backup;$('#credits').onclick=creditPage;
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=!!i;query='';home()});
  $('.hero').onclick=()=>edit();$('.search input').oninput=e=>{query=e.target.value;list()};list()
 }
@@ -71,8 +72,8 @@ function edit(r,prev){
  draft=r?{...r,photos:r.photos.map(p=>({...p}))}:{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',road,model:prev?.model||'Audi',level:'',tools:[],notes:'',photos:[]};
  const d=draft;const isRoad=!!d.road;
  app.innerHTML=pageHeading(isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`<small>${date(d.time)}</small>
- <section class="card"><h2>Véhicule</h2><label class="field" for="plate">${isRoad?'Immatriculation ou numéro de châssis *':'Immatriculation *'}</label><input id="plate" maxlength="24" autocomplete="off" placeholder="AA-123-AA" value="${esc(d.plate)}">
- <small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
+ <section class="card"><h2>Véhicule</h2><label class="field" for="plate">Immatriculation ou VIN *</label><input id="plate" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Plaque ou VIN" value="${esc(d.plate)}">
+ <button id="scanPlate">${icon("scan")} Scanner une plaque ou un VIN</button><small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
  <label class="pick">${icon('camera')} Photographier la plaque<input id="plateCam" type="file" accept="image/*" capture="environment"></label><div id="plates"></div></section>
  ${isRoad?roadForm(d):`<section class="card"><h2>État à l’arrivée</h2><div class="options">${levels.map(l=>`<label><input type="radio" name="level" value="${l}" ${d.level===l?'checked':''}><span>${l}</span></label>`).join('')}</div>
  <label class="field" for="notes">Observations</label><textarea id="notes" placeholder="Taches, rayures, zones à traiter…">${esc(d.notes)}</textarea></section>`}
@@ -81,7 +82,7 @@ function edit(r,prev){
  <label class="field" for="other">Autres produits ou outils</label><input id="other" value="${esc(d.other)}"></section>
  <div class="dock"><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
  $('#back').onclick=back;
- vehiclePicker(d.model);$("#plate").oninput=knownVehicle;
+ $("#scanPlate").onclick=()=>openScanner($("#plate"),isRoad);vehiclePicker(d.model);$("#plate").oninput=knownVehicle;
  if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
  app.oninput=()=>{if(draft)dirty=true};
  $('#save').onclick=save;
