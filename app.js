@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal');
 let road=false;
 const paths={
+history:'M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2',
 scan:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20',
 backup:'M4 3h13l4 4v14H3V3z M8 3v6h8V3 M7 21v-8h10v8',
 car:'M3 11l3-6h12l3 6M2 12l1-1h18l1 1v6H2zM5 18v2m14-2v2M5 14h2m10 0h2',
@@ -20,46 +21,51 @@ let db,records=[],draft,dirty=false,urls=[],timer,query='',group='',busy=false;
 function toast(message){clearTimeout(timer);$('#toast').textContent=message;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,3000)}
 function url(blob){let u=URL.createObjectURL(blob);urls.push(u);return u}
 function reset(){stopSlides();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];window.scrollTo(0,0)}
-function store(mode,action){
+function store(mode,action,name='visits'){
  return new Promise((resolve,reject)=>{
- const tx=db.transaction('visits',mode), req=action(tx.objectStore('visits'));
+ const tx=db.transaction(name,mode), req=action(tx.objectStore(name));
  tx.oncomplete=()=>resolve(req?.result);tx.onabort=()=>reject(tx.error)
  })
 }
 async function load(){records=(await store('readonly',s=>s.getAll())).sort((a,b)=>b.time-a.time)}
 async function init(){
  $('#backup').innerHTML=icon('backup');
- const req=indexedDB.open('atelier-auto-v1',1);
- req.onupgradeneeded=()=>req.result.createObjectStore('visits',{keyPath:'id'});
+ const req=indexedDB.open('atelier-auto-v1',2);
+ req.onupgradeneeded=()=>{
+  for(const name of ['visits','drafts'])if(!req.result.objectStoreNames.contains(name))req.result.createObjectStore(name,{keyPath:'id'})
+ };
+ req.onblocked=()=>app.textContent='Ferme les autres onglets Maxxx-Autos pour terminer la mise à jour.';
  req.onerror=()=>app.textContent='Stockage indisponible. Ouvre le site dans Chrome hors navigation privée.';
- req.onsuccess=async()=>{db=req.result;await load();home();$('#backup').onclick=backup}
+ req.onsuccess=async()=>{db=req.result;db.onversionchange=()=>db.close();await load();pending=(await store('readonly',s=>s.getAll(),'drafts')).sort((a,b)=>b.at-a.at);setupResume();home();$('#backup').onclick=backup}
 }
 function home(){
  reset();draft=null;dirty=false;group='';
  const start=!used&&!road&&!dossier;
  app.innerHTML=`<nav><button aria-pressed="${start}">Préparation</button><button aria-pressed="${road}">Mise à la route</button><button aria-pressed="${used}">Véhicules occasion</button><button aria-pressed="${dossier}">Dossier Prépa</button></nav>
- ${used?parkHead():dossier?'<h1 class="dossierTitle">Dossier Prépa</h1>':showcase()}
- ${start?'<h1 class="startTitle">Nouvelle préparation</h1>'+logoStrip():used?'':`<button class="hero"><strong>${dossier?"Nouveau dossier":"Nouvelle mise à la route"}</strong><span class="plus">${icon('plus')}</span></button>`}
+ ${resumeBanner()}
+ ${dossier?'<h1 class="dossierTitle">Dossier Prépa</h1><button class="hero"><strong>Nouveau dossier</strong><span class="plus">'+icon('plus')+'</span></button>':(used?'':showcase())+'<h1 class="startTitle">'+(used?'Nouvelle occasion':road?'Nouvelle mise à la route':'Nouvelle préparation')+'</h1>'+logoStrip()}
+ ${used?parkHead():''}
  ${road?`<div class="bar garageTitle"><h1>Mises à la route</h1><span class="counter">${new Set(records.filter(r=>!r.used&&r.road).map(r=>key(r.plate))).size}</span></div>`:''}
  ${start?'':`<div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="${dossier?'Client, n° OR, plaque ou VIN…':'Plaque, VIN ou modèle…'}" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>`}
  <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
+ if($('#resume'))$('#resume').onclick=()=>restoreDraft(pending[0]);
  $('#manage').onclick=backup;$('#credits').onclick=creditPage;
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=i===1;used=i===2;dossier=i===3;parkFilter='all';query='';home()});
  if(start||road)slides();
- if(start){
+ if(!dossier){
   document.querySelectorAll('.strip button').forEach(btn=>btn.onclick=()=>{
    const brand=btn.dataset.brand;
-   edit(null,null,brand);$('.client').open=true;
+   edit(null,null,brand);if($('.client'))$('.client').open=true;
    if(brand==='Autre')$('#custom').focus();
    else $('#visual').click()
   });
-  return
+  if(start)return
  }
  $('#findScan').onclick=()=>openScanner($('.search input'),road);
  if(used){
-  $('#newUsed').onclick=()=>edit();
+
   document.querySelectorAll('#parkFilters button').forEach(btn=>btn.onclick=()=>{parkFilter=btn.dataset.filter;home()})
- }else $('.hero').onclick=()=>edit();
+ }else if(dossier)$('.hero').onclick=()=>edit();
  $('.search input').oninput=e=>{query=e.target.value;list()};list()
 }
 
@@ -85,10 +91,17 @@ function historyPage(k){
  $('#back').onclick=home;$('.primary').onclick=()=>edit(null,g[0]);
  for(const r of g)item(app,r,r.road?'Réception · '+r.received.split('-').reverse().join('/'):date(r.time),[r.road?'Mise à la route · '+r.stage+' · '+r.checks.length+' contrôle(s)':'Préparation · '+(r.level||'État non renseigné'),r.photos.length+' photo'+(r.photos.length===1?'':'s')].join(' · '),()=>edit(r))
 }
-function back(){if(busy||dirty&&!confirm('Quitter sans enregistrer les modifications ?'))return;group?historyPage(group):home()}
-function edit(r,prev,brand='Audi'){
+async function back(){
+ if(!await keepDraft())return;
+ group?historyPage(group):home()
+}
+function edit(r,prev,brand='Audi',resume=null){
+ if(r&&!resume){
+  const found=pending.find(x=>x.id===r.id);
+  if(found)return restoreDraft(found)
+ }
  reset();dirty=false;
- draft=r?structuredClone(r):{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',vin:prev?vehicleVin(prev):'',road,used,model:prev?.model||brand,level:'',tools:[],notes:'',photos:[]};
+ draft=resume?structuredClone(resume.data):r?structuredClone(r):{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',vin:prev?vehicleVin(prev):'',road,used,model:prev?.model||brand,level:'',tools:[],notes:'',photos:[]};
  const d=draft;const isRoad=!!d.road;if(d.used){d.readings??=[];d.washes??=[]}
  app.innerHTML=pageHeading(dossier?'Dossier Prépa':d.used?(r?'Fiche occasion':'Nouvelle occasion'):isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:d.used?'':`<small>${date(d.time)}</small>`}
  ${d.used&&r?'<details class="vehicleDetail"><summary>Modifier le véhicule</summary>':""}<section class="card"><h2>Véhicule</h2>${identifiers(d)}<small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
@@ -100,27 +113,27 @@ function edit(r,prev,brand='Audi'){
  <h3>Autres photos</h3><div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
  <section class="card" ${isRoad||d.used?"hidden":""}><h2>Matériel et produits</h2>${gear.map(g=>`<label class="check"><input type="checkbox" value="${g}" ${d.tools.includes(g)?'checked':''}>${g}</label>`).join('')}
  <label class="field" for="other">Autres produits ou outils</label><input id="other" value="${esc(d.other)}"></section>
- <div class="dock"><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
+ <div class="dock"><small id="draftState" role="status"></small><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
  $('#back').onclick=back;
  if(dossier&&r&&!group){
   const history=document.createElement('button');history.className='secondary';history.textContent='Historique du véhicule';
-  history.onclick=()=>{if(!busy&&(!dirty||confirm('Quitter sans enregistrer les modifications ?')))historyPage(key(r.plate))};
+  history.onclick=async()=>{if(await keepDraft())historyPage(key(r.plate))};
   $('#del').before(history)
  }
  bindIdentifiers();vehiclePicker(d.model);
- if(d.used)parkSetup(d,!r);if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
+ if(d.used)parkSetup(d,!r&&!resume,resume);if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
  app.oninput=()=>{if(draft)dirty=true};
  $('#save').onclick=save;
- if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await store('readwrite',s=>s.delete(r.id));await load();d.used||dossier?home():historyPage(group)}};
+ if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await finishRecord(r,true);await load();d.used||dossier?home():historyPage(group)}};
  for(const id of ['plateCam','cam','album','arrivalCam','arrivalAlbum','finishCam','finishAlbum',...($('#orders')?['orderCam','orderAlbum']:[]),...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
  const input=e.target,start=d.photos.length;dirty=true;busy=true;$('#save').disabled=true;
  try{for(const f of input.files){if(!f.type.startsWith('image/')||f.type.includes('svg'))continue;
  const bitmap=await createImageBitmap(f);bitmap.close();
  d.photos.push({time:Date.now(),kind:id.startsWith('arrival')?'Avant':id.startsWith('finish')?'Après':id.startsWith('order')?orderKind:id==='plateCam'?'Plaque':id==='screenCam'?'Logiciel':isRoad?'Réception':d.used?'Véhicule':'Détail',blob:f,note:''})}}
  catch{alert('Photo illisible. Essaie une image JPEG ou PNG.')}
- finally{busy=false;$('#save').disabled=false;input.value='';photos();if(id.startsWith('order')&&d.photos[start])scanOrder(d.photos[start])}
+ finally{busy=false;$('#save').disabled=false;input.value='';photos();writeDraft();if(id.startsWith('order')&&d.photos[start])scanOrder(d.photos[start])}
  };
- photos()
+ photos();if(resume)restoreView(resume)
 }
 function photos(){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('#plates').replaceChildren();$('#pics').replaceChildren();$('#arrivalPics').replaceChildren();$('#finishPics').replaceChildren();$('#orders')?.replaceChildren();
@@ -160,15 +173,15 @@ async function save(){
  if(!data.received||data.checks.some(c=>!c.date)){toast('Complète les dates de réception et de contrôle');return}
  Object.assign(draft,data)
  }
- Object.assign(draft,{plate,vin,model:selectedModel(),notes:$('#notes')?.value||'',other:$('#other').value,level:$('input[name=level]:checked')?.value||'',tools:[...document.querySelectorAll('.check input:checked:not(.task)')].map(e=>e.value)});
+ Object.assign(draft,{plate,vin,...fields()});
  busy=true;
- const saved=draft.used?parkRecord(draft):draft;try{await store('readwrite',s=>s.put(saved));await load();query='';if(saved.used||dossier||!saved.road&&!group){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
+ const saved=draft.used?parkRecord(draft):draft;try{await finishRecord(saved);await load();query='';if(saved.used||dossier||!group){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
  catch{alert('Enregistrement impossible. Vérifie l’espace libre avant de réessayer.')}finally{busy=false}
 }
 function show(html){modal.innerHTML=html+'<button class="secondary" id="close">Fermer</button>';$('#close').onclick=()=>modal.close();modal.showModal()}
 function backup(){
  if(busy||dirty){toast('Enregistre d’abord la fiche');return}
- show(`<section id="folder"></section><h2>Sauvegarde locale</h2><p>${records.length} fiche(s) sur cet appareil.</p><p class="hint">Effacer les données du site efface aussi les dossiers. Télécharge régulièrement une copie ZIP. Elle contient les coordonnées clients, ordres de réparation, photos, VIN et plaques en clair. Conserve-la dans un dossier privé du téléphone.</p>
+ show(`<section id="folder"></section><h2>Sauvegarde locale</h2><p>${records.length} fiche(s) sur cet appareil. Les brouillons restent locaux et ne sont pas inclus dans le ZIP.</p><p class="hint">Effacer les données du site efface aussi les dossiers. Télécharge régulièrement une copie ZIP. Elle contient les coordonnées clients, ordres de réparation, photos, VIN et plaques en clair. Conserve-la dans un dossier privé du téléphone.</p>
  <button class="primary" id="export" ${records.length?'':'disabled'}>Télécharger la sauvegarde</button>
  <label class="pick">Restaurer un fichier ZIP<input type="file" id="import" accept=".zip"></label><p class="hint">Utilise uniquement une sauvegarde créée ici. Les fiches déjà présentes seront conservées.</p><p id="result"></p>`);
  folderUI();
@@ -206,7 +219,7 @@ function backup(){
  }catch{$('#result').textContent='Restauration impossible. Vérifie le ZIP et l’espace disponible.'}
  }
 }
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+window.addEventListener('beforeunload',e=>{if(dirty&&(busy||saveTimer||!pending.some(x=>x.id===draft?.id))){writeDraft();e.preventDefault();e.returnValue=true}});
 setTimeout(()=>$('#intro')?.remove(),2200);
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Mode hors connexion indisponible'));

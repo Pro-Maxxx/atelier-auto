@@ -25,7 +25,7 @@ function lamp(severity){
 }
 function parkHead(){
  const rows=records.filter(r=>r.used);
- return `<div class="parkHead"><div><small>PARC OCCASION</small><h1>${rows.length} véhicule${rows.length===1?'':'s'}</h1></div><button id="newUsed">${icon('plus')} Ajouter</button></div>
+ return `<div class="parkHead"><div><small>PARC OCCASION</small><h1>${rows.length} véhicule${rows.length===1?'':'s'}</h1></div></div>
  <div id="parkFilters">${[['all','Tous'],[1,'Mineurs'],[2,'Importants']].map(([value,label])=>`<button data-filter="${value}" aria-pressed="${parkFilter===String(value)}">${value==='all'?'':'<i class="level'+value+'"></i>'}${label} <b>${value==='all'?rows.length:rows.filter(r=>hasLevel(latest(r.readings),value)).length}</b></button>`).join('')}</div>`
 }
 function parkCard(r){
@@ -62,7 +62,7 @@ function gauge(name,label,value){
  <label>${label}<input type="range" min="0" max="100" value="${Number(v)}" aria-label="${label} en pourcentage"></label>
  <div class="dialValue"><input type="number" inputmode="numeric" min="0" max="100" id="${name}" placeholder="—" value="${value==null?'':Number(v)}" aria-label="Valeur ${label}"> %</div></div>`
 }
-function parkSetup(d,isNew){
+function parkSetup(d,isNew,resume){
  let tab=0;
  const buttons=[...document.querySelectorAll('.switcher button')];
  function selectTab(index){tab=index;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===tab)));$('#readings').hidden=!!tab;$('#washes').hidden=!tab}
@@ -75,6 +75,7 @@ function parkSetup(d,isNew){
   parent.innerHTML=`<div class="bar logBar"><h2>${entry?(entry===list[0]?'Dernier ':'Ancien ')+title:'Aucun '+title}</h2><button class="addLog">${icon('plus')} Nouveau</button></div>`;
   if(entry){
    parent.insertAdjacentHTML('beforeend',`<div class="logBody"><label class="field">Date et heure du ${title}<input type="datetime-local" value="${esc(entry.at)}"></label>${wash?washView(entry):readingView(entry)}<button class="danger removeLog">Retirer ce ${title}</button></div>${history(list,wash,entry)}`);
+   parent.querySelector('.logBody').dataset.index=arr.indexOf(entry);
    const stamp=parent.querySelector('input[type=datetime-local]');stamp.oninput=()=>{entry.at=stamp.value;const t=parent.querySelector('.timeline button[aria-pressed=true] b');if(t)t.textContent=when(entry.at)};
    parent.querySelector('.removeLog').onclick=()=>{if(confirm('Retirer ce '+title+' de la fiche ?')){arr.splice(arr.indexOf(entry),1);dirty=true;render(wash)}};
    parent.querySelectorAll('[data-pos]').forEach(btn=>btn.onclick=()=>{render(wash,list[+btn.dataset.pos]);parent.scrollIntoView({block:'start'})});
@@ -89,7 +90,7 @@ function parkSetup(d,isNew){
   }
  }
  if(isNew)d.readings.push({at:nowLocal(),drive:0,km:null,fuel:null,charge:null,severity:null,notes:''});
- render(false);render(true);selectTab(0);
+ render(false,d.readings[resume?.reading]);render(true,d.washes[resume?.cleaning]);selectTab(0);
  d.focusIssue=(wash,x)=>{selectTab(wash?1:0);render(wash,x);$('#usedPanel').scrollIntoView()}
 }
 function hasData(x,wash){return x.notes.trim()||(wash?x.tasks.length:x.km!=null||x.fuel!=null||x.charge!=null||x.severity!=null||faultsOf(x).length>0)}

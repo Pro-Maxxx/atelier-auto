@@ -56,7 +56,7 @@ function modelButton(){
   modal.innerHTML='<div class="bar"><img class="brandHead" alt="" src="logos/'+logos[brand]+'"><h2 class="grow">'+esc(brand)+'</h2><button id="dismiss">Fermer</button></div><input id="findModel" type="search" placeholder="Rechercher un modèle…" aria-label="Rechercher un modèle"><div id="gallery"></div><section id="versions" hidden></section>';
   const grid=$('#gallery'),field=$('#findModel'),panel=$('#versions');
   function choose(value){
-   select.value=value;select.dispatchEvent(new Event('change'));dirty=true;modal.close();if(value==='other')$('#custom').focus()
+   select.value=value;select.dispatchEvent(new Event('change'));scheduleDraft();modal.close();if(value==='other')$('#custom').focus()
   }
   function versions(family,options,origin){
    grid.hidden=field.hidden=true;panel.hidden=false;

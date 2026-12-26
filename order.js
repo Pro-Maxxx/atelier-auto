@@ -69,7 +69,7 @@ function reviewOrder(values,text){
    target.value=id==='vin'?key(val):val;
    if(id==='vin')updateVinCount();dirty=true
   }
-  modal.close();toast('Dossier prérempli · Pense à enregistrer la fiche')
+  scheduleDraft();modal.close();toast('Dossier prérempli · Pense à enregistrer la fiche')
  }
 }
 async function scanOrder(photo){

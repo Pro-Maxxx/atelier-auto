@@ -51,3 +51,6 @@ La première photo ajoutée par le bouton Photo OR ou Galerie est analysée sur 
 
 ## Maxxx-Autos
 Le diaporama présente 23 vues de modèles Audi et de concepts. Le défilement peut être suspendu et les animations sont désactivées si la réduction des mouvements est demandée. Les vignettes du catalogue utilisent des masques de détourage automatiques stockés dans contours.zip. Les crédits des photos restent disponibles depuis l’accueil. Les photos prises sur le téléphone ne sont pas détourées.
+
+## Reprendre une fiche
+Dans Préparation, Mise à la route et Véhicules occasion, choisir un logo puis le modèle. La saisie crée un brouillon local, photos comprises. Attendre la mention « Brouillon enregistré sur cet appareil » avant de fermer. Le bouton Reprendre ma fiche ouvre le dernier brouillon. L’icône Historique permet de rechercher les autres brouillons et les fiches enregistrées. La corbeille du brouillon annule les modifications en cours sans effacer la fiche initiale. Enregistrer la fiche pour la faire figurer dans la sauvegarde ZIP.
