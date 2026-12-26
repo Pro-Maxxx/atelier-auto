@@ -15,7 +15,7 @@ const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const key=s=>s.normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const date=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
-const levels=['Propre','Sale','Très sale'], gear=['Injecteur-extracteur','Aspirateur','Produit vitres','Produit tissu','Nettoyant jantes','Microfibres'], kinds=['Plaque','Avant','Après','Détail','Logiciel','Batterie','Anomalie','Réception','Véhicule','Compteur','Défaut'];
+const levels=['Propre','Sale','Très sale'], gear=['Injecteur-extracteur','Aspirateur','Produit vitres','Produit tissu','Nettoyant jantes','Microfibres'], kinds=['Plaque','Avant','Après','Détail','Logiciel','Batterie','Anomalie','Réception','Véhicule','Compteur','Défaut',orderKind];
 let db,records=[],draft,dirty=false,urls=[],timer,query='',group='',busy=false;
 function toast(message){clearTimeout(timer);$('#toast').textContent=message;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,3000)}
 function url(blob){let u=URL.createObjectURL(blob);urls.push(u);return u}
@@ -36,28 +36,28 @@ async function init(){
 }
 function home(){
  reset();draft=null;dirty=false;group='';
- app.innerHTML=`<nav><button aria-pressed="${!road&&!used}">Préparation</button><button aria-pressed="${road}">Mise à la route</button><button aria-pressed="${used}">Véhicules occasion</button></nav>${used?parkHead():showcase()}<button class="hero"><strong>${road?"Nouvelle mise à la route":"Nouvelle préparation"}</strong><span class="plus">${icon('plus')}</span></button>${logoStrip()}
+ app.innerHTML=`<nav><button aria-pressed="${!road&&!used&&!dossier}">Préparation</button><button aria-pressed="${road}">Mise à la route</button><button aria-pressed="${used}">Véhicules occasion</button><button aria-pressed="${dossier}">Dossier Prépa</button></nav>${used?parkHead():dossier?'<h1 class="dossierTitle">Dossier Prépa</h1>':showcase()}<button class="hero"><strong>${dossier?"Nouveau dossier":road?"Nouvelle mise à la route":"Nouvelle préparation"}</strong><span class="plus">${icon('plus')}</span></button>${logoStrip()}
  <div class="bar garageTitle"><h1>${road?"Mises à la route":"Mon garage"}</h1><span class="counter">${new Set(records.filter(r=>!r.used&&!!r.road===road).map(r=>key(r.plate))).size}</span></div>
- <div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="Plaque, VIN ou modèle…" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>
+ <div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="${dossier?'Client, n° OR, plaque ou VIN…':'Plaque, VIN ou modèle…'}" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>
  <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
  $('#findScan').onclick=()=>openScanner($('.search input'),road);if(used){
   $('.hero').remove();$('.strip').remove();$('.counter').parentElement.remove();$('#newUsed').onclick=()=>edit();
   document.querySelectorAll('#parkFilters button').forEach(btn=>btn.onclick=()=>{parkFilter=btn.dataset.filter;home()})
- }else {slides();$('#list').after($('.strip'))}$('#manage').onclick=backup;$('#credits').onclick=creditPage;
- document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=i===1;used=i===2;parkFilter='all';query='';home()});
+ }else if(dossier){$(".strip").remove();$(".garageTitle").remove()}else {slides();$('#list').after($('.strip'))}$('#manage').onclick=backup;$('#credits').onclick=creditPage;
+ document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=i===1;used=i===2;dossier=i===3;parkFilter='all';query='';home()});
  if(!used)$('.hero').onclick=()=>edit();$('.search input').oninput=e=>{query=e.target.value;list()};list()
 }
 function list(){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
- if(used)return parkList();const groups=new Map();
+ if(dossier)return dossierList();if(used)return parkList();const groups=new Map();
  for(const r of records){if(r.used||!!r.road!==road)continue;const k=key(r.plate);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
- const found=[...groups.values()].filter(g=>g.some(r=>key(r.plate).includes(key(query))||key(r.model).includes(key(query))));
+ const found=[...groups.values()].filter(g=>g.some(matchesVehicle));
  $('#list').innerHTML=found.length?'':`<div class="empty">${icon(groups.size?'search':'car')}<h2>${groups.size?'Aucun résultat':'Ton garage est prêt'}</h2><p class="hint">${groups.size?'Essaie une autre plaque ou un autre modèle.':'Ajoute un véhicule pour retrouver ici ses photos et son historique.'}</p></div>`;
  for(const g of found){const r=g[0];item($('#list'),r,r.plate,r.model+' · '+g.length+' fiche'+(g.length>1?'s':'')+'<br>'+(r.road?r.stage+' · '+r.received:date(r.time)),()=>historyPage(key(r.plate)),true)}
 }
 function item(parent,r,title,detail,click,vehicle=false){
  const el=document.createElement('button');el.className='item';
- const pic=r.photos.find(p=>p.kind==='Plaque')||r.photos[0];
+ const pic=r.photos.find(p=>p.kind==='Plaque')||r.photos.find(p=>p.kind!==orderKind);
  el.innerHTML=(pic?`<img class="thumb" alt="" loading="lazy" src="${url(pic.blob)}">`:'<span class="placeholder">'+icon('car')+'</span>')+`<span class="grow"><b>${esc(title)}</b><small>${vehicle?esc(detail).replace('&lt;br&gt;','<br>'):esc(detail)}</small></span>${icon('next')}`;
  el.onclick=click;parent.append(el)
 }
@@ -72,12 +72,12 @@ function historyPage(k){
 function back(){if(busy||dirty&&!confirm('Quitter sans enregistrer les modifications ?'))return;group?historyPage(group):home()}
 function edit(r,prev){
  reset();dirty=false;
- draft=r?structuredClone(r):{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',road,used,model:prev?.model||'Audi',level:'',tools:[],notes:'',photos:[]};
+ draft=r?structuredClone(r):{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',vin:prev?vehicleVin(prev):'',road,used,model:prev?.model||'Audi',level:'',tools:[],notes:'',photos:[]};
  const d=draft;const isRoad=!!d.road;if(d.used){d.readings??=[];d.washes??=[]}
- app.innerHTML=pageHeading(d.used?(r?'Fiche occasion':'Nouvelle occasion'):isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:d.used?'':`<small>${date(d.time)}</small>`}
- ${d.used&&r?'<details class="vehicleDetail"><summary>Modifier le véhicule</summary>':""}<section class="card"><h2>Véhicule</h2><label class="field" for="plate">Immatriculation ou VIN *</label><input id="plate" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Plaque ou VIN" value="${esc(d.plate)}">
- <button id="scanPlate">${icon("scan")} Scanner une plaque ou un VIN</button><small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
+ app.innerHTML=pageHeading(dossier?'Dossier Prépa':d.used?(r?'Fiche occasion':'Nouvelle occasion'):isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:d.used?'':`<small>${date(d.time)}</small>`}
+ ${d.used&&r?'<details class="vehicleDetail"><summary>Modifier le véhicule</summary>':""}<section class="card"><h2>Véhicule</h2>${identifiers(d)}<small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
  <label class="pick">${icon('camera')} Photographier la plaque<input id="plateCam" type="file" accept="image/*" capture="environment"></label><div id="plates"></div></section>${d.used&&r?"</details>":""}
+ ${!d.used&&!isRoad?clientForm(d):""}
  ${d.used?parkForm(d):isRoad?roadForm(d):`<section class="card"><h2>État à l’arrivée</h2><div class="options">${levels.map(l=>`<label><input type="radio" name="level" value="${l}" ${d.level===l?'checked':''}><span>${l}</span></label>`).join('')}</div>
  <label class="field" for="notes">Observations</label><textarea id="notes" placeholder="Taches, rayures, zones à traiter…">${esc(d.notes)}</textarea></section>`}
  <section class="card"><h2>Photos de l’intervention</h2>${isRoad?`<div class="row"><img alt="" width="44" src="logos/odis.svg"><strong>Diagnostic ODIS</strong></div><label class="pick">${icon("camera")} Photographier ODIS ou un autre logiciel<input id="screenCam" type="file" accept="image/*" capture="environment"></label><p class="hint">Indique le contrôle et sa date dans la légende.</p>`:""}<div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
@@ -85,40 +85,46 @@ function edit(r,prev){
  <label class="field" for="other">Autres produits ou outils</label><input id="other" value="${esc(d.other)}"></section>
  <div class="dock"><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
  $('#back').onclick=back;
- $("#scanPlate").onclick=()=>openScanner($("#plate"),isRoad);vehiclePicker(d.model);$("#plate").oninput=knownVehicle;
+ bindIdentifiers();vehiclePicker(d.model);
  if(d.used)parkSetup(d,!r);if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
  app.oninput=()=>{if(draft)dirty=true};
  $('#save').onclick=save;
- if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await store('readwrite',s=>s.delete(r.id));await load();d.used?home():historyPage(group)}};
- for(const id of ['plateCam','cam','album',...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
+ if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await store('readwrite',s=>s.delete(r.id));await load();d.used||dossier?home():historyPage(group)}};
+ for(const id of ['plateCam','cam','album',...($('#orders')?['orderCam','orderAlbum']:[]),...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
  const input=e.target;dirty=true;busy=true;$('#save').disabled=true;
  try{for(const f of input.files){if(!f.type.startsWith('image/')||f.type.includes('svg'))continue;
  const bitmap=await createImageBitmap(f);bitmap.close();
- d.photos.push({time:Date.now(),kind:id==='plateCam'?'Plaque':id==='screenCam'?'Logiciel':isRoad?'Réception':d.used?'Véhicule':'Avant',blob:f,note:''})}}
+ d.photos.push({time:Date.now(),kind:id.startsWith('order')?orderKind:id==='plateCam'?'Plaque':id==='screenCam'?'Logiciel':isRoad?'Réception':d.used?'Véhicule':'Avant',blob:f,note:''})}}
  catch{alert('Photo illisible. Essaie une image JPEG ou PNG.')}
  finally{busy=false;$('#save').disabled=false;input.value='';photos()}
  };
  photos()
 }
 function photos(){
- urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('#plates').replaceChildren();$('#pics').replaceChildren();
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('#plates').replaceChildren();$('#pics').replaceChildren();$('#orders')?.replaceChildren();
  for(const p of draft.photos){
  const el=document.createElement('div'),u=url(p.blob);el.className='photo';
  el.innerHTML=`<button style="width:100%" aria-label="Agrandir"><img src="${u}" alt="${p.kind}"></button><div class="bar"><small>Ajoutée le ${date(p.time)}</small><button aria-label="Retirer">${icon('trash')}</button></div>
- <select aria-label="Catégorie">${kinds.map(k=>'<option '+(p.kind===k?'selected':'')+'>'+k+'</option>').join('')}</select><input style="margin-top:8px" placeholder="Légende de la photo" value="${esc(p.note)}">`;
+ <select aria-label="Catégorie">${kinds.filter(k=>k!==orderKind||$('#orders')).map(k=>'<option '+(p.kind===k?'selected':'')+'>'+k+'</option>').join('')}</select><input style="margin-top:8px" placeholder="Légende de la photo" value="${esc(p.note)}">`;
  el.querySelector('input').oninput=e=>p.note=e.target.value;
- el.querySelector('select').onchange=e=>{p.kind=e.target.value;dirty=true;photos()};
+ el.querySelector('select').onchange=e=>{p.kind=e.target.value;if(p.kind===orderKind)$('.client').open=true;dirty=true;photos()};
  el.querySelector('.bar button').onclick=()=>{if(confirm('Retirer cette photo ?')){dirty=true;draft.photos=draft.photos.filter(x=>x!==p);photos()}};
  el.querySelector('button').onclick=()=>show(`<img src="${u}" alt=""><p>${esc(p.note)}</p>`);
- $(p.kind==='Plaque'?'#plates':'#pics').append(el)
+ $(p.kind===orderKind&&$('#orders')?'#orders':p.kind==='Plaque'?'#plates':'#pics').append(el)
  }
 }
 async function save(){
  if(busy)return;
- const plate=$('#plate').value.trim().toUpperCase();
- if(!key(plate)){if($('.vehicleDetail'))$('.vehicleDetail').open=true;toast('Indique la plaque ou la référence du véhicule');$('#plate').focus();return}
+ const vin=key($('#vin').value);
+ if($('#vin').value.trim()&&!validVin(vin)){
+  if($('.vehicleDetail'))$('.vehicleDetail').open=true;
+  toast('VIN attendu · 17 caractères sans I, O ni Q');$('#vin').focus();return
+ }
+ const plate=$('#plate').value.trim().toUpperCase()||vin;
+ if($('#orders'))draft.client=readClient();
+ if(!key(plate)){if($('.vehicleDetail'))$('.vehicleDetail').open=true;toast('Indique la plaque ou le VIN');$('#plate').focus();return}
  if(draft.used){
-  if(records.some(r=>r.used&&r.id!==draft.id&&key(r.plate)===key(plate))){
+  if(records.some(r=>r.used&&r.id!==draft.id&&(key(r.plate)===key(plate)||vin&&vehicleVin(r)===vin))){
    if($('.vehicleDetail'))$('.vehicleDetail').open=true;
    toast('Véhicule déjà présent dans le parc. Ouvre sa fiche.');$('#plate').focus();return
   }
@@ -129,15 +135,15 @@ async function save(){
  if(!data.received||data.checks.some(c=>!c.date)){toast('Complète les dates de réception et de contrôle');return}
  Object.assign(draft,data)
  }
- Object.assign(draft,{plate,model:selectedModel(),notes:$('#notes')?.value||'',other:$('#other').value,level:$('input[name=level]:checked')?.value||'',tools:[...document.querySelectorAll('.check input:checked:not(.task)')].map(e=>e.value)});
+ Object.assign(draft,{plate,vin,model:selectedModel(),notes:$('#notes')?.value||'',other:$('#other').value,level:$('input[name=level]:checked')?.value||'',tools:[...document.querySelectorAll('.check input:checked:not(.task)')].map(e=>e.value)});
  busy=true;
- const saved=draft.used?parkRecord(draft):draft;try{await store('readwrite',s=>s.put(saved));await load();query='';if(saved.used){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
+ const saved=draft.used?parkRecord(draft):draft;try{await store('readwrite',s=>s.put(saved));await load();query='';if(saved.used||dossier){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
  catch{alert('Enregistrement impossible. Vérifie l’espace libre avant de réessayer.')}finally{busy=false}
 }
 function show(html){modal.innerHTML=html+'<button class="secondary" id="close">Fermer</button>';$('#close').onclick=()=>modal.close();modal.showModal()}
 function backup(){
  if(busy||dirty){toast('Enregistre d’abord la fiche');return}
- show(`<section id="folder"></section><h2>Sauvegarde locale</h2><p>${records.length} fiche(s) sur cet appareil.</p><p class="hint">Effacer les données du site efface aussi les dossiers. Télécharge régulièrement une copie ZIP. Elle contient les photos et plaques en clair. Conserve-la dans un dossier privé du téléphone.</p>
+ show(`<section id="folder"></section><h2>Sauvegarde locale</h2><p>${records.length} fiche(s) sur cet appareil.</p><p class="hint">Effacer les données du site efface aussi les dossiers. Télécharge régulièrement une copie ZIP. Elle contient les coordonnées clients, ordres de réparation, photos, VIN et plaques en clair. Conserve-la dans un dossier privé du téléphone.</p>
  <button class="primary" id="export" ${records.length?'':'disabled'}>Télécharger la sauvegarde</button>
  <label class="pick">Restaurer un fichier ZIP<input type="file" id="import" accept=".zip"></label><p class="hint">Utilise uniquement une sauvegarde créée ici. Les fiches déjà présentes seront conservées.</p><p id="result"></p>`);
  folderUI();
@@ -160,6 +166,7 @@ function backup(){
  const files=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()));
  const data=JSON.parse(fflate.strFromU8(files['atelier.json']));
  const add=data.filter(r=>!records.some(x=>x.id===r.id)).map(r=>{
+ if(r.vin&&!validVin(r.vin)||r.client&&Object.values(r.client).some(v=>typeof v!=='string'))throw Error();
  if(r.used&&(!Array.isArray(r.readings)||!Array.isArray(r.washes)||r.readings.some(x=>!validFaults(x)||typeof x.at!=='string'||typeof x.notes!=='string'||![0,1,2].includes(x.drive))||r.washes.some(x=>!Array.isArray(x.tasks)||typeof x.at!=='string'||typeof x.notes!=='string')))throw Error();
  if(r.road&&(!Array.isArray(r.checks)||!Array.isArray(r.defects)||typeof r.received!=='string'))throw Error();
  if(!/^[a-f0-9-]{36}$/.test(r.id)||!key(r.plate)||typeof r.model!=='string'||!Number.isFinite(r.time)||!Array.isArray(r.tools))throw Error();

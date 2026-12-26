@@ -27,8 +27,8 @@ function vehiclePicker(value){
  options(brand,value.trim());
  $('#brands').onchange=e=>options(e.target.value)
 }
-function knownVehicle(){
- const k=key($('#plate').value),known=records.find(r=>key(r.plate)===k&&r.model!=='Véhicule');
+function knownVehicle(event){
+ const k=key(event.target.value),known=k&&records.find(r=>(event.target.id==='vin'?vehicleVin(r):key(r.plate))===k&&r.model!=='Véhicule');
  $('#known').textContent=known?'Véhicule du garage · '+known.model:'';
  if(known&&known.id!==draft.id)vehiclePicker(known.model)
 }

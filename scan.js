@@ -161,6 +161,7 @@ function openScanner(target,isRoad){
  $('#again').onclick=()=>{confirmBlock.hidden=true;box.hidden=false;read.hidden=false;sample.hidden=true;$('#scanFiles').hidden=false;tabs.forEach(b=>b.disabled=false);camera()};
  use.onclick=()=>{
   if(use.disabled)return;
+  if(target.id==='plate'||target.id==='vin')target=$(vin?'#vin':'#plate');
   target.value=vin?key(result.value):result.value.trim().toUpperCase();
   target.dispatchEvent(new Event('input',{bubbles:true}));modal.close()
  };

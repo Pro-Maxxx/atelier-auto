@@ -43,7 +43,7 @@ function parkCard(r){
  el.onclick=()=>edit(r);$('#list').append(el)
 }
 function parkList(){
- const rows=records.filter(r=>r.used&&(parkFilter==='all'||hasLevel(latest(r.readings),Number(parkFilter)))&&(key(r.plate).includes(key(query))||key(r.model).includes(key(query))));
+ const rows=records.filter(r=>r.used&&(parkFilter==='all'||hasLevel(latest(r.readings),Number(parkFilter)))&&(matchesVehicle(r)));
  $('#list').innerHTML=rows.length?'':`<div class="empty">${icon('car')}<h2>${query||parkFilter!=='all'?'Aucun véhicule trouvé':'Ton parc est vide'}</h2><p class="hint">${query||parkFilter!=='all'?'Modifie la recherche ou le filtre.':'Ajoute un véhicule pour suivre son état et ses nettoyages.'}</p></div>`;
  rows.forEach(parkCard)
 }

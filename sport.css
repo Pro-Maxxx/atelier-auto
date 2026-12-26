@@ -76,3 +76,15 @@ main:has(>nav) .placeholder,main:has(>nav) .parkPic{background:#2b2e34;color:#d4
 main>nav{padding-inline:6px;grid-template-columns:1fr 1fr 1.14fr}
 main>nav button{min-width:0}
 .faultRow,.faultHeading{scroll-margin-block:14px 90px}
+
+main>nav{grid-template-columns:1.13fr 1fr 1fr 1fr}
+main>nav button{font-size:clamp(11px,3.2vw,14px);padding-inline:1px}
+.ident{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:7px}
+.ident #scanPlate,.ident #scanVin{margin:0;background:#17191d;color:white;border-radius:8px;display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px}
+.ident input{min-width:0;text-transform:uppercase;padding-inline:9px}
+.ident input::placeholder{text-transform:none}
+.client summary{cursor:pointer;font-size:19px;font-weight:700}
+.client h3{margin:18px 0 0}
+.client small,#vinCount:not(:empty){display:block;margin-top:8px}
+.dossierTitle{margin:24px 0 18px;font-style:italic;border-left:5px solid #ed0038;padding-left:12px}
+@media(max-width:365px){.ident{grid-template-columns:minmax(0,1fr) 82px}.ident #vin{font-size:13px}}

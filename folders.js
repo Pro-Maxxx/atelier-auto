@@ -24,6 +24,7 @@ async function copyPics(rows){
  if(!r.photos.length)continue;
  const dir=await root.getDirectoryHandle(key(r.plate).slice(0,32)+'_photos',{create:true});
  for(const p of r.photos){
+ if(p.kind===orderKind)continue;
  const ext=p.blob.type.split('/')[1]?.replace(/[^a-z0-9]/gi,'')||'jpg';
  const hash=await crypto.subtle.digest('SHA-256',await p.blob.arrayBuffer());
  const tag=Array.from(new Uint8Array(hash).slice(0,10),b=>b.toString(16).padStart(2,'0')).join('');
