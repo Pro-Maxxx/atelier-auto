@@ -44,7 +44,7 @@ async function creditPage(){
 }
 const concepts=['Concept C','activesphere','grandsphere'];
 function showcase(){
- return '<div class="showcase"><div class="slides">'+concepts.map((name,i)=>`<figure><img alt="Audi ${name}" src="${['conceptc','activesphere','grandsphere'][i]}.jpg"><figcaption>Audi ${name} <small>Concept car</small></figcaption></figure>`).join('')+'</div><div class="dots">'+concepts.map((c,i)=>`<button aria-label="Audi ${c}" aria-pressed="${i===0}"></button>`).join('')+'</div></div>'
+ return '<div class="showcase"><div class="slides">'+concepts.map((name,i)=>`<figure><img alt="Audi ${name}" src="${['conceptc','activesphere','grandsphere'][i]}.jpg"><figcaption><small><i></i> Audi Sport</small><strong>Audi ${name}</strong></figcaption></figure>`).join('')+'</div><div class="dots">'+concepts.map((c,i)=>`<button aria-label="Audi ${c}" aria-pressed="${i===0}"></button>`).join('')+'</div></div>'
 }
 function slides(){
  const line=$('.slides'),dots=[...document.querySelectorAll('.dots button')];

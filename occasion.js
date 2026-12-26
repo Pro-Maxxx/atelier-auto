@@ -26,14 +26,14 @@ function lamp(severity){
 function parkHead(){
  const rows=records.filter(r=>r.used);
  return `<div class="parkHead"><div><small>PARC OCCASION</small><h1>${rows.length} véhicule${rows.length===1?'':'s'}</h1></div><button id="newUsed">${icon('plus')} Ajouter</button></div>
- <div id="parkFilters">${[['all','Tous'],[1,'Mineurs'],[2,'Importants']].map(([value,label])=>`<button data-filter="${value}" aria-pressed="${parkFilter===String(value)}">${value==='all'?'':'<i class="level'+value+'"></i>'}${label} <b>${value==='all'?rows.length:rows.filter(r=>latest(r.readings)?.severity===value).length}</b></button>`).join('')}</div>`
+ <div id="parkFilters">${[['all','Tous'],[1,'Mineurs'],[2,'Importants']].map(([value,label])=>`<button data-filter="${value}" aria-pressed="${parkFilter===String(value)}">${value==='all'?'':'<i class="level'+value+'"></i>'}${label} <b>${value==='all'?rows.length:rows.filter(r=>hasLevel(latest(r.readings),value)).length}</b></button>`).join('')}</div>`
 }
 function parkCard(r){
  const a=latest(r.readings),c=latest(r.washes),el=document.createElement('button');
  el.className='parkCar';
  const pic=r.photos.find(p=>p.kind==='Véhicule')||r.photos.find(p=>p.kind==='Plaque')||r.photos[0];
  el.innerHTML=`<span class="row"><span class="parkPic">${parkIcon('meter')}</span><span class="grow"><b>${esc(r.plate)}</b><small>${esc(r.model)}</small></span>${icon('next')}</span>
- <span class="row carState">${lamp(a?.severity)}<strong>${distance(a?.km)} km</strong></span>
+ <span class="row carState">${faultSummary(a,true)}<strong>${distance(a?.km)} km</strong></span>
  ${a?'<span class="row miniGauges">'+['fuel','charge'].filter(k=>a[k]!=null).map(k=>`<span>${parkIcon(k)}<meter min="0" max="100" value="${Number(a[k])}"></meter>${Number(a[k])} %</span>`).join('')+'</span>':''}
  <small class="row">${parkIcon('meter')} ${a?'Relevé du '+when(a.at):'Aucun relevé'}</small>
  <small class="row">${parkIcon('clean')} ${c?'Nettoyé le '+when(c.at):'Aucun nettoyage enregistré'}</small>`;
@@ -43,7 +43,7 @@ function parkCard(r){
  el.onclick=()=>edit(r);$('#list').append(el)
 }
 function parkList(){
- const rows=records.filter(r=>r.used&&(parkFilter==='all'||String(latest(r.readings)?.severity)===parkFilter)&&(key(r.plate).includes(key(query))||key(r.model).includes(key(query))));
+ const rows=records.filter(r=>r.used&&(parkFilter==='all'||hasLevel(latest(r.readings),Number(parkFilter)))&&(key(r.plate).includes(key(query))||key(r.model).includes(key(query))));
  $('#list').innerHTML=rows.length?'':`<div class="empty">${icon('car')}<h2>${query||parkFilter!=='all'?'Aucun véhicule trouvé':'Ton parc est vide'}</h2><p class="hint">${query||parkFilter!=='all'?'Modifie la recherche ou le filtre.':'Ajoute un véhicule pour suivre son état et ses nettoyages.'}</p></div>`;
  rows.forEach(parkCard)
 }
@@ -67,7 +67,7 @@ function parkSetup(d,isNew){
  const buttons=[...document.querySelectorAll('.switcher button')];
  function selectTab(index){tab=index;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===tab)));$('#readings').hidden=!!tab;$('#washes').hidden=!tab}
  buttons.forEach((b,i)=>b.onclick=()=>selectTab(i));
- const history=(list,wash,chosen)=>list.length?`<div class="timeline"><h2>Historique <small>· ${list.length}</small></h2>${list.map((x,i)=>`<button data-pos="${i}" aria-pressed="${x===chosen}"><span class="grow"><b>${when(x.at)}</b><small>${wash?esc(x.tasks.join(' · ')||x.notes):distance(x.km)+' km · '+(warningNames[x.severity]||'À contrôler')}</small></span>${icon('next')}</button>`).join('')}</div>`:'';
+ const history=(list,wash,chosen)=>list.length?`<div class="timeline"><h2>Historique <small>· ${list.length}</small></h2>${list.map((x,i)=>`<button data-pos="${i}" aria-pressed="${x===chosen}"><span class="grow"><b>${when(x.at)}</b><small>${wash?esc(x.tasks.join(' · ')||x.notes):distance(x.km)+' km '+faultSummary(x)}</small></span>${icon('next')}</button>`).join('')}</div>`:'';
  function render(wash,chosen){
   const parent=$(wash?'#washes':'#readings'),arr=wash?d.washes:d.readings;
   const list=arr.slice().sort((a,b)=>b.at.localeCompare(a.at)),entry=chosen||list[0];
@@ -85,20 +85,20 @@ function parkSetup(d,isNew){
   parent.querySelector('.addLog').onclick=()=>{
    if(entry&&!hasData(entry,wash)){toast('Complète d’abord le '+title+' en cours');return}
    const x=wash?{tasks:[]}:{drive:list[0]?.drive||0,km:null,fuel:null,charge:null,severity:null};
-   Object.assign(x,{at:nowLocal(),notes:''});if(!wash&&list[0]?.severity>0){x.severity=list[0].severity;x.notes=list[0].notes;toast('Défaut précédent repris. Vérifie son état.')}arr.unshift(x);dirty=true;render(wash,x)
+   Object.assign(x,{at:nowLocal(),notes:''});if(!wash)copyFaults(list[0],x);arr.unshift(x);dirty=true;render(wash,x)
   }
  }
  if(isNew)d.readings.push({at:nowLocal(),drive:0,km:null,fuel:null,charge:null,severity:null,notes:''});
  render(false);render(true);selectTab(0);
  d.focusIssue=(wash,x)=>{selectTab(wash?1:0);render(wash,x);$('#usedPanel').scrollIntoView()}
 }
-function hasData(x,wash){return x.notes.trim()||(wash?x.tasks.length:x.km!=null||x.fuel!=null||x.charge!=null||x.severity!=null)}
+function hasData(x,wash){return x.notes.trim()||(wash?x.tasks.length:x.km!=null||x.fuel!=null||x.charge!=null||x.severity!=null||faultsOf(x).length>0)}
 function readingView(x){
  return `<div class="instruments"><label class="odometer"><span>KILOMÉTRAGE</span><strong><input id="km" inputmode="numeric" maxlength="10" value="${x.km==null?'':distance(x.km)}" placeholder="Saisir" aria-label="Kilométrage en kilomètres"><em>km</em></strong></label>
  <div class="dials">${gauge('fuel','Carburant',x.fuel)}${gauge('charge','Batterie',x.charge)}</div></div>
  <label class="field">Motorisation<select id="drive">${driveTypes.map((name,i)=>`<option value="${i}" ${x.drive===i?'selected':''}>${name}</option>`).join('')}</select></label>
- <h2>Défauts constatés</h2><div class="lights">${warningNames.map((name,i)=>`<button aria-pressed="${x.severity===i}">${lamp(i)}</button>`).join('')}</div>
- <label class="field">Observations<textarea placeholder="Ex. rayure aile avant gauche, voyant moteur…">${esc(x.notes)}</textarea></label>`
+ <div id="faultEditor"></div>
+ <label class="field">Observations générales<textarea class="generalNotes" placeholder="Autres remarques sur le véhicule…">${esc(x.notes)}</textarea></label>`
 }
 function bindReading(x){
  const km=$('#km');
@@ -119,8 +119,8 @@ function bindReading(x){
   }
   input.oninput=()=>update(input.value);range.oninput=range.onchange=()=>update(range.value);range.onclick=()=>{update(range.value);dirty=true}
  }
- const lights=[...document.querySelectorAll('.lights button')];
- lights.forEach((el,i)=>el.onclick=()=>{x.severity=i;dirty=true;lights.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))})
+ bindFaults(x);
+ 
 }
 function washView(x){
  return Object.entries(operations).map(([name,tasks])=>`<h2>${name}</h2>${tasks.map(t=>`<label class="check"><input class="task" type="checkbox" value="${t}" ${x.tasks.includes(t)?'checked':''}>${t}</label>`).join('')}`).join('')+`<label class="field">Autres tâches et remarques<textarea placeholder="Produits utilisés, points à reprendre…">${esc(x.notes)}</textarea></label>`
@@ -129,6 +129,12 @@ function validatePark(d){
  for(const [wash,list]of [[false,d.readings],[true,d.washes]]){
   for(const x of list){
    if(!hasData(x,wash))continue;
+   if(!wash&&faultsOf(x).some(f=>!f.area&&!f.detail.trim())){
+    d.focusIssue(false,x);
+    const index=faultsOf(x).findIndex(f=>!f.area&&!f.detail.trim());
+    const select=document.querySelectorAll('.faultRow select')[index];select.scrollIntoView({block:'center'});select.focus();
+    toast('Choisis une catégorie ou décris le défaut.');return false
+   }
    if(!x.at||(!wash&&x.km!==null&&(!Number.isInteger(x.km)||x.km<0||x.km>9999999))){
     d.focusIssue(wash,x);toast('Vérifie la date et le kilométrage');return false
    }

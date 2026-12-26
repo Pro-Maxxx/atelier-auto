@@ -37,13 +37,13 @@ async function init(){
 function home(){
  reset();draft=null;dirty=false;group='';
  app.innerHTML=`<nav><button aria-pressed="${!road&&!used}">Préparation</button><button aria-pressed="${road}">Mise à la route</button><button aria-pressed="${used}">Véhicules occasion</button></nav>${used?parkHead():showcase()}<button class="hero"><strong>${road?"Nouvelle mise à la route":"Nouvelle préparation"}</strong><span class="plus">${icon('plus')}</span></button>${logoStrip()}
- <div class="bar"><h1>${road?"Mises à la route":"Mon garage"}</h1><span class="counter">${new Set(records.filter(r=>!r.used&&!!r.road===road).map(r=>key(r.plate))).size}</span></div>
+ <div class="bar garageTitle"><h1>${road?"Mises à la route":"Mon garage"}</h1><span class="counter">${new Set(records.filter(r=>!r.used&&!!r.road===road).map(r=>key(r.plate))).size}</span></div>
  <div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="Plaque, VIN ou modèle…" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>
  <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
  $('#findScan').onclick=()=>openScanner($('.search input'),road);if(used){
   $('.hero').remove();$('.strip').remove();$('.counter').parentElement.remove();$('#newUsed').onclick=()=>edit();
   document.querySelectorAll('#parkFilters button').forEach(btn=>btn.onclick=()=>{parkFilter=btn.dataset.filter;home()})
- }else slides();$('#manage').onclick=backup;$('#credits').onclick=creditPage;
+ }else {slides();$('#list').after($('.strip'))}$('#manage').onclick=backup;$('#credits').onclick=creditPage;
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=i===1;used=i===2;parkFilter='all';query='';home()});
  if(!used)$('.hero').onclick=()=>edit();$('.search input').oninput=e=>{query=e.target.value;list()};list()
 }
@@ -52,7 +52,7 @@ function list(){
  if(used)return parkList();const groups=new Map();
  for(const r of records){if(r.used||!!r.road!==road)continue;const k=key(r.plate);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
  const found=[...groups.values()].filter(g=>g.some(r=>key(r.plate).includes(key(query))||key(r.model).includes(key(query))));
- $('#list').innerHTML=found.length?'':`<div class="empty">${icon(groups.size?'search':'car')}<h2>${groups.size?'Aucun résultat':'Aucun véhicule pour le moment'}</h2><p class="hint">${groups.size?'Essaie une autre plaque ou un autre modèle.':'Crée ta première fiche pour retrouver ici<br>les photos et le suivi de chaque véhicule.'}</p></div>`;
+ $('#list').innerHTML=found.length?'':`<div class="empty">${icon(groups.size?'search':'car')}<h2>${groups.size?'Aucun résultat':'Ton garage est prêt'}</h2><p class="hint">${groups.size?'Essaie une autre plaque ou un autre modèle.':'Ajoute un véhicule pour retrouver ici ses photos et son historique.'}</p></div>`;
  for(const g of found){const r=g[0];item($('#list'),r,r.plate,r.model+' · '+g.length+' fiche'+(g.length>1?'s':'')+'<br>'+(r.road?r.stage+' · '+r.received:date(r.time)),()=>historyPage(key(r.plate)),true)}
 }
 function item(parent,r,title,detail,click,vehicle=false){
@@ -160,7 +160,7 @@ function backup(){
  const files=fflate.unzipSync(new Uint8Array(await f.arrayBuffer()));
  const data=JSON.parse(fflate.strFromU8(files['atelier.json']));
  const add=data.filter(r=>!records.some(x=>x.id===r.id)).map(r=>{
- if(r.used&&(!Array.isArray(r.readings)||!Array.isArray(r.washes)||r.readings.some(x=>typeof x.at!=='string'||typeof x.notes!=='string'||![0,1,2].includes(x.drive))||r.washes.some(x=>!Array.isArray(x.tasks)||typeof x.at!=='string'||typeof x.notes!=='string')))throw Error();
+ if(r.used&&(!Array.isArray(r.readings)||!Array.isArray(r.washes)||r.readings.some(x=>!validFaults(x)||typeof x.at!=='string'||typeof x.notes!=='string'||![0,1,2].includes(x.drive))||r.washes.some(x=>!Array.isArray(x.tasks)||typeof x.at!=='string'||typeof x.notes!=='string')))throw Error();
  if(r.road&&(!Array.isArray(r.checks)||!Array.isArray(r.defects)||typeof r.received!=='string'))throw Error();
  if(!/^[a-f0-9-]{36}$/.test(r.id)||!key(r.plate)||typeof r.model!=='string'||!Number.isFinite(r.time)||!Array.isArray(r.tools))throw Error();
  return {...r,photos:r.photos.map(p=>{
