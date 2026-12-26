@@ -21,7 +21,7 @@ function vehiclePicker(value){
  $('#model').innerHTML='<option value="">Choisir un modèle</option>'+values.map(m=>`<option value="${b} ${m}">${m}</option>`).join('')+'<option value="other">Autre modèle…</option>';
  $('#model').hidden=b==='Autre';
  $('#model').value=custom?'other':v===b?'':v;
- $('#custom').hidden=!custom;$('#custom').value=custom?v:'';
+ $('#custom').hidden=!custom;$('#custom').value=custom&&v!=='Autre'?v:'';
  $('#model').onchange=()=>{$('#custom').hidden=$('#model').value!=='other';if(!$('#custom').value&&b!=='Autre')$('#custom').value=b+' ';modelButton()};modelButton()
  }
  options(brand,value.trim());
@@ -30,7 +30,7 @@ function vehiclePicker(value){
 function knownVehicle(event){
  const k=key(event.target.value),known=k&&records.find(r=>(event.target.id==='vin'?vehicleVin(r):key(r.plate))===k&&r.model!=='Véhicule');
  $('#known').textContent=known?'Véhicule du garage · '+known.model:'';
- if(known&&known.id!==draft.id)vehiclePicker(known.model)
+ if(known&&known.id!==draft.id&&!$("#model").value&&!$("#custom").value.trim())vehiclePicker(known.model)
 }
 function selectedModel(){return ($('#model').value==='other'?$('#custom').value.trim():$('#model').value)||$('input[name=brand]:checked').value.replace(/^Autre$/,'Véhicule')}
 const defects=['Peinture abîmée','Rayure','Choc ou bosse','Vitrage','Intérieur','Problème électrique','Problème électronique','Autre anomalie'];

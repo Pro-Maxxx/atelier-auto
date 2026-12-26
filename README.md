@@ -6,9 +6,9 @@ Ouvrir le site dans Chrome, attendre le premier chargement en ligne puis ajouter
 
 ## Suivi
 
-1. Créer une préparation et saisir la plaque. La recherche ignore les espaces et tirets.
+1. Appuyer sur un logo dans Préparation, choisir la famille puis la version et saisir la plaque ou le VIN. La recherche ignore les espaces et tirets.
 2. Choisir le modèle et l’état initial. Ajouter des photos de plaque, avant, après ou de détail. Les dates correspondent à l’ajout des photos.
-3. Cocher le matériel, ajouter des notes et enregistrer avant de fermer. Pour un autre passage, ouvrir le véhicule et créer une nouvelle préparation.
+3. Cocher le matériel, ajouter des notes et enregistrer avant de fermer. Pour un autre passage, ouvrir la fiche dans Dossier Prépa puis choisir Historique du véhicule et Nouvelle préparation.
 
 ## Stockage
 

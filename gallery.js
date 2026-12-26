@@ -14,32 +14,87 @@ const readyPhotos=Promise.all(['catalog.zip','contours.zip'].map(f=>fetch('./'+f
  }
 }).catch(()=>{});
 function logoStrip(){
- return '<div class="strip">'+Object.entries(logos).map(([b,f])=>'<img alt="'+b+'" src="logos/'+f+'">').join('')+'</div>'
+ return '<div class="strip">'+Object.entries(logos).map(([b,f])=>'<button data-brand="'+b+'"><img alt="" src="logos/'+f+'"><span>'+b+'</span></button>').join('')+'<button data-brand="Autre">'+icon('plus')+' Autre marque</button></div>'
 }
+function familyOf(brand,model){
+ if(brand==='Audi'){
+  const q=model.match(/^(?:RS |S)?(Q\d)/);
+  if(q)return q[1];
+  if(model==='S2'||model==='RS2')return '80';
+  const a=model.match(/^(?:A|RS|S)(\d)/);
+  if(a)return 'A'+a[1];
+  if(model.includes('e-tron GT'))return 'e-tron GT';
+  if(model.startsWith('e-tron'))return 'e-tron';
+  if(model.startsWith('TT'))return 'TT';
+  return model.split(' ')[0]
+ }
+ if(model==='CrossPolo')return 'Polo';
+ if(model.startsWith('e-'))return model.slice(2);
+ if(model.startsWith('ID. Buzz'))return 'ID. Buzz';
+ const group=model.match(/^(Polo|Golf|T-Roc|Tiguan|Passat|Arteon|ID\.3|ID\.7|Caddy|Ibiza|Leon|Altea|Mii|Exeo|Fabia|Octavia|Superb|Kodiaq|Elroq|Enyaq|Citigo|Rapid|718|Cayenne|Taycan|Continental|Panigale|Multistrada|Hypermotard|Streetfighter)(?: |$)/);
+ return group?group[1]:model
+}
+const coverChoice={
+ Audi:{A4:'A4 Avant',A5:'A5 Sportback',A8:'A8',Q8:'SQ8','e-tron':'e-tron Sportback','e-tron GT':'RS e-tron GT'},
+ Volkswagen:{Polo:'Polo GTI',Golf:'Golf R',Tiguan:'Tiguan Allspace','ID. Buzz':'ID. Buzz Cargo'},
+ 'VW Utilitaires':{'ID. Buzz':'ID. Buzz Cargo'},
+ SEAT:{Leon:'Leon SC'},'Škoda':{Fabia:'Fabia Combi',Octavia:'Octavia RS',Superb:'Superb'}
+};
 function modelButton(){
- const select=$('#model'),btn=$('#visual');
- const chosen=select.value;
+ const select=$('#model'),btn=$('#visual'),chosen=select.value;
  btn.hidden=select.hidden;
  btn.innerHTML='<span class="grow">'+esc(chosen==='other'?'Autre modèle':chosen||'Choisir un modèle')+'</span>'+icon('next');
- readyPhotos.then(()=>{if(imageIndex.has(chosen)&&select.value===chosen&&!btn.querySelector('img'))btn.insertAdjacentHTML('afterbegin',modelPhoto(chosen));});
+ readyPhotos.then(()=>{if(imageIndex.has(chosen)&&select.value===chosen&&!btn.querySelector('img'))btn.insertAdjacentHTML('afterbegin',modelPhoto(chosen))});
  btn.onclick=()=>{
- const b=$('input[name=brand]:checked').value;
- modal.innerHTML='<div class="bar"><img class="brandHead" alt="" src="logos/'+logos[b]+'"><h2 class="grow">'+esc(b)+'</h2><button id="dismiss">Fermer</button></div><input id="findModel" type="search" placeholder="Rechercher un modèle…" aria-label="Rechercher un modèle"><div id="gallery"></div>';
- const grid=$('#gallery'),field=$('#findModel');
- function draw(){
- grid.replaceChildren();
- for(const opt of Array.from(select.options).slice(1)){
- if(opt.value!=='other'&&!key(opt.text).includes(key(field.value)))continue;
- const el=document.createElement('button');
- el.innerHTML=modelPhoto(opt.value)+'<span>'+esc(opt.text)+'</span>';
- el.setAttribute('aria-pressed',String(opt.value===chosen));
- el.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event('change'));dirty=true;modal.close();if(opt.value==='other')$('#custom').focus()};
- grid.append(el)
- }
- }
- field.oninput=draw;$('#dismiss').onclick=()=>modal.close();draw();readyPhotos.then(draw);modal.showModal();grid.scrollTop=0
+  const brand=$('input[name=brand]:checked').value;
+  const families=new Map();
+  for(const opt of Array.from(select.options).slice(1,-1)){
+   const family=familyOf(brand,opt.text);
+   if(!families.has(family))families.set(family,[]);
+   families.get(family).push(opt)
+  }
+  modal.innerHTML='<div class="bar"><img class="brandHead" alt="" src="logos/'+logos[brand]+'"><h2 class="grow">'+esc(brand)+'</h2><button id="dismiss">Fermer</button></div><input id="findModel" type="search" placeholder="Rechercher un modèle…" aria-label="Rechercher un modèle"><div id="gallery"></div><section id="versions" hidden></section>';
+  const grid=$('#gallery'),field=$('#findModel'),panel=$('#versions');
+  function choose(value){
+   select.value=value;select.dispatchEvent(new Event('change'));dirty=true;modal.close();if(value==='other')$('#custom').focus()
+  }
+  function versions(family,options,origin){
+   grid.hidden=field.hidden=true;panel.hidden=false;
+   panel.innerHTML='<button id="families">'+icon('back')+' Familles</button><h2>'+esc(brand+' '+family)+'</h2><div class="variants"></div>';
+   $('#families').onclick=()=>{panel.hidden=true;grid.hidden=field.hidden=false;origin.focus()};
+   const buttons=$('.variants');
+   const main=opt=>brand==='Audi'&&/^(?:A|Q)\d$/.test(family)&&/^(?:A|S|RS|Q|SQ)\d$|^RS Q\d$/.test(opt.text);
+   buttons.classList.toggle('trio',options.filter(main).length===3);
+   for(const opt of [...options].sort((a,b)=>Number(main(b))-Number(main(a)))){
+    const row=document.createElement('button');
+    row.textContent=opt.text;
+    row.classList.toggle('series',main(opt));
+    row.setAttribute('aria-pressed',String(opt.value===chosen));
+    row.onclick=()=>choose(opt.value);buttons.append(row)
+   }
+   buttons.querySelector('button').focus({preventScroll:true})
+  }
+  function draw(){
+   grid.replaceChildren();
+   const q=key(field.value).replace(new RegExp('^'+key(brand)),'');
+   for(const [family,options] of families){
+    const hits=options.filter(opt=>key(opt.text).includes(q));
+    if(!hits.length&&!key(family).includes(q))continue;
+    const cover=coverChoice[brand]?.[family]||options[0].text;
+    const el=document.createElement('button');
+    el.innerHTML=modelPhoto(brand+' '+cover)+'<span>'+esc(family)+'</span>';
+    el.setAttribute('aria-pressed',String(options.some(o=>o.value===chosen)));
+    el.onclick=()=>options.length===1?choose(options[0].value):versions(family,options,el);
+    grid.append(el)
+   }
+   const other=document.createElement('button');other.innerHTML='<span>Autre modèle…</span>';other.onclick=()=>choose('other');grid.append(other);
+   grid.scrollTop=0
+  }
+  field.oninput=draw;$('#dismiss').onclick=()=>modal.close();draw();readyPhotos.then(()=>{if(grid.isConnected&&!grid.hidden)draw()});modal.showModal();grid.scrollTop=0
  }
 }
+
+
 async function creditPage(){
  await readyPhotos;
  const links=[...shows.filter(x=>x.page).map(x=>({model:"Audi "+x.name,page:x.page,author:"Audi MediaCenter",license:"© Audi AG"})),...credits].map(c=>'<p><b>'+esc(c.model)+'</b><br><a href="'+esc(c.page)+'" rel="noreferrer" target="_blank">'+esc(c.author)+'</a> · '+(c.link?'<a rel="noreferrer" target="_blank" href="'+esc(c.link)+'">'+esc(c.license)+'</a>':esc(c.license))+'</p>');
@@ -220,7 +275,7 @@ function modelPhoto(model){
  if(!src)return '';
  const mask=cutouts.get(model);
  if(!mask)return '<img loading="lazy" alt="" src="'+src+'">';
- const [ratio,cx,cy,w,h]=mask.shape;
+ const [ratio,cx,cy,w,h,pixels]=mask.shape;
  const width=Math.min(.94/w,.63*ratio/h);
- return `<div class="silhouette"><img alt="" loading="lazy" src="${src}" style="width:${width*100}%;aspect-ratio:${ratio};transform:translate(${-cx*100}%,${-cy*100}%);mask-image:url(${mask.url});-webkit-mask-image:url(${mask.url})"></div>`
+ return `<div class="silhouette"><img alt="" loading="lazy" src="${src}" style="width:min(${width*100}%,${pixels}px);aspect-ratio:${ratio};transform:translate(${-cx*100}%,${-cy*100}%);mask-image:url(${mask.url});-webkit-mask-image:url(${mask.url})"></div>`
 }

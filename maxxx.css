@@ -39,3 +39,27 @@ html[data-theme=dark] #brands label span{border-color:#3e4148}
 #intro .emblem{position:relative}
 @media(max-width:370px){body:has(main>nav) header:after{display:none}}
 @media(prefers-reduced-motion:reduce){.progress div{transition:none}}
+.startTitle{font-size:22px;letter-spacing:-.7px;margin:21px 0 0;display:flex;align-items:center;gap:10px}
+.startTitle:before{content:"";width:6px;height:20px;transform:skew(-20deg);background:#ed0032;margin-left:3px}
+main:has(>nav) .strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+.strip button,.variants button,#families{border-radius:10px;background:white;border:1px solid #dfe1e6}
+.strip button{flex-direction:column;min-width:0;padding:7px 0;gap:2px;min-height:77px;font-size:clamp(10px,2.85vw,14px);font-weight:550;letter-spacing:-.25px}
+.strip button:last-child{grid-column:span 2;flex-direction:row;gap:7px;font-size:14px}
+.strip button:last-child svg{color:#ed0032;width:19px}
+.strip button:active,.variants button:active{transform:scale(.97)}
+.strip button img{width:93%;height:43px;max-width:80px;margin:0}
+[data-theme=dark] :is(.strip button,.variants button,#families){background:#202227;border-color:#35383f}
+#versions{max-height:62dvh;overflow:auto}
+#families{margin-top:9px;padding-inline:12px;font-size:14px}
+#versions h2{margin:18px 0 12px}
+.variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:1px 0 12px}
+.variants button{font-size:14px;min-height:52px;padding:9px 5px;text-wrap:balance}
+.variants button.series{font-weight:750;font-size:17px}
+.variants button[aria-pressed=true],.strip button:active{border-color:#ed0032;box-shadow:inset 0 0 0 1px #ed0032}
+#gallery[hidden]{display:none}
+@media(min-width:500px){main:has(>nav) .strip{grid-template-columns:repeat(5,minmax(0,1fr))}.strip button:last-child{grid-column:1/-1;min-height:45px}}
+@media(max-width:350px){.strip button{font-size:9.5px}.strip button img{height:36px}.strip button:last-child{font-size:12px}}
+.variants.trio{grid-template-columns:repeat(6,minmax(0,1fr))}
+.variants.trio button{grid-column:span 3}
+.variants.trio .series{grid-column:span 2}
+.variants button.series{border-bottom:3px solid #e20032}
