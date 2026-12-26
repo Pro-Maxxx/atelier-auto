@@ -91,12 +91,12 @@ function edit(r,prev){
  $('#save').onclick=save;
  if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await store('readwrite',s=>s.delete(r.id));await load();d.used||dossier?home():historyPage(group)}};
  for(const id of ['plateCam','cam','album',...($('#orders')?['orderCam','orderAlbum']:[]),...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
- const input=e.target;dirty=true;busy=true;$('#save').disabled=true;
+ const input=e.target,start=d.photos.length;dirty=true;busy=true;$('#save').disabled=true;
  try{for(const f of input.files){if(!f.type.startsWith('image/')||f.type.includes('svg'))continue;
  const bitmap=await createImageBitmap(f);bitmap.close();
  d.photos.push({time:Date.now(),kind:id.startsWith('order')?orderKind:id==='plateCam'?'Plaque':id==='screenCam'?'Logiciel':isRoad?'Réception':d.used?'Véhicule':'Avant',blob:f,note:''})}}
  catch{alert('Photo illisible. Essaie une image JPEG ou PNG.')}
- finally{busy=false;$('#save').disabled=false;input.value='';photos()}
+ finally{busy=false;$('#save').disabled=false;input.value='';photos();if(id.startsWith('order')&&d.photos[start])scanOrder(d.photos[start])}
  };
  photos()
 }
@@ -110,6 +110,9 @@ function photos(){
  el.querySelector('select').onchange=e=>{p.kind=e.target.value;if(p.kind===orderKind)$('.client').open=true;dirty=true;photos()};
  el.querySelector('.bar button').onclick=()=>{if(confirm('Retirer cette photo ?')){dirty=true;draft.photos=draft.photos.filter(x=>x!==p);photos()}};
  el.querySelector('button').onclick=()=>show(`<img src="${u}" alt=""><p>${esc(p.note)}</p>`);
+ if(p.kind===orderKind&&$('#orders')){
+  const btn=document.createElement('button');btn.className='secondary reread';btn.innerHTML=icon('scan')+' Relire cette page';btn.onclick=()=>scanOrder(p);el.append(btn)
+ }
  $(p.kind===orderKind&&$('#orders')?'#orders':p.kind==='Plaque'?'#plates':'#pics').append(el)
  }
 }

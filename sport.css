@@ -88,3 +88,17 @@ main>nav button{font-size:clamp(11px,3.2vw,14px);padding-inline:1px}
 .client small,#vinCount:not(:empty){display:block;margin-top:8px}
 .dossierTitle{margin:24px 0 18px;font-style:italic;border-left:5px solid #ed0038;padding-left:12px}
 @media(max-width:365px){.ident{grid-template-columns:minmax(0,1fr) 82px}.ident #vin{font-size:13px}}
+
+.orderShortcut{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;margin-top:16px;min-height:50px;font-weight:600;font-size:15px}
+dialog:has(#orderReview){width:min(95%,560px);max-height:92dvh;padding:18px}
+#orderReview summary{cursor:pointer;padding:12px 0;font-weight:600}
+#orderReview p{font-size:14px;line-height:1.45}
+#orderReview pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#leaveOrder{padding:9px;background:#eee;color:#222}
+.suggest{padding:9px 0;border-top:1px solid #ddd}
+.suggest label{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;min-height:36px}
+.suggest input[type=checkbox]{width:21px;height:21px;accent-color:#c60030}
+.suggest small{display:block;color:#9e0025;overflow-wrap:anywhere;margin-top:6px}
+#applyOrder:not([hidden]){position:sticky;bottom:0;box-shadow:0 0 0 8px white}
+.orderZoom{overflow:auto;max-height:45dvh}
+.orderZoom img{width:950px;max-width:none;max-height:none}

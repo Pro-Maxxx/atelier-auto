@@ -44,3 +44,7 @@ Dans Relevés, renseigner la date et l’heure, toucher le compteur pour saisir 
 
 Dans Nettoyage, ajouter une intervention datée avec les tâches effectuées. Utiliser + Nouveau à chaque passage afin de conserver les précédents. Pour corriger un passage existant, le choisir dans l’historique. Enregistrer la fiche pour conserver toutes les modifications sur l’appareil.
 
+
+## Lecture locale des ordres de réparation
+
+La première photo ajoutée par le bouton Photo OR ou Galerie est analysée sur cet appareil. Vérifier les suggestions avant de les appliquer. Les champs existants sont décochés. Le texte brut de lecture reste temporaire. Le format du document, les colonnes et la qualité du cliché influencent la reconnaissance. Modèle français [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/blob/main/fra.traineddata), licence Apache 2.0 (ocr/LICENSE-core.txt).

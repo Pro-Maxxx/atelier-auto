@@ -18,14 +18,16 @@ function identifiers(r){
  <div class="ident"><input id="vin" autocomplete="off" maxlength="32" autocapitalize="characters" spellcheck="false" placeholder="17 caractères" value="${esc(vin)}"><button id="scanVin" aria-label="Scanner le VIN">${icon('scan')} VIN</button></div>
  <small id="vinCount"></small>`
 }
-function bindIdentifiers(){
+function updateVinCount(){
  const vin=$('#vin');
- const count=()=>{const v=key(vin.value);$('#vinCount').textContent=v? v.length+' / 17'+(validVin(v)?' ✓':' · sans I, O ni Q'):''};
- count();
+ const v=key(vin.value);$('#vinCount').textContent=v? v.length+' / 17'+(validVin(v)?' ✓':' · sans I, O ni Q'):'';
+}
+function bindIdentifiers(){
+ const vin=$('#vin');updateVinCount();
  $('#scanPlate').onclick=()=>openScanner($('#plate'),false);
  $('#scanVin').onclick=()=>openScanner(vin,true);
  $('#plate').oninput=knownVehicle;
- vin.oninput=e=>{count();knownVehicle(e)};
+ vin.oninput=e=>{updateVinCount();knownVehicle(e)};
 }
 const clientFields=[
  ['clientName','Nom et prénom ou société','text'],
@@ -36,12 +38,12 @@ const clientFields=[
 function clientForm(d){
  const c=d.client||{};
  return `<details class="card client" ${dossier?'open':''}><summary>Dossier Prépa</summary>
- <p class="hint">Coordonnées et documents de cette intervention</p>
+ <label class="secondary orderShortcut" for="orderCam">${icon("scan")} Scanner l’ordre de réparation</label>
  ${clientFields.map(([id,label,type])=>`<label class="field" for="${id}">${label}</label><input id="${id}" type="${type}" autocomplete="off" value="${esc(c[id])}">`).join('')}
  <label class="field" for="requests">Demandes du client</label><textarea id="requests" placeholder="Travaux demandés, consignes…">${esc(c.requests)}</textarea>
- <h3>Ordre de réparation</h3>
- <div class="row"><label class="pick">${icon('camera')} Photo<input id="orderCam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="orderAlbum" type="file" accept="image/*" multiple></label></div>
- <small>Ajoute une ou plusieurs pages. Ces photos restent dans la fiche et sa sauvegarde ZIP.</small><div id="orders"></div></details>`
+ <h3>Ordre de réparation</h3><p class="hint">Photographie la première page de face pour préremplir le dossier sur cet appareil.</p>
+ <div class="row"><label class="pick">${icon('camera')} Photo OR<input id="orderCam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="orderAlbum" type="file" accept="image/*" multiple></label></div>
+ <small>Lecture automatique de la première photo ajoutée. Utilise « Relire cette page » pour les autres. Ces photos restent dans la fiche et sa sauvegarde ZIP.</small><div id="orders"></div></details>`
 }
 function readClient(){
  return Object.fromEntries([...clientFields.map(f=>f[0]),'requests'].map(id=>[id,$('#'+id).value.trim()]))
