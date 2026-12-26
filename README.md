@@ -35,3 +35,11 @@ Dans les deux formulaires, saisir la référence ou sélectionner « Scanner une
 Le scanner traite la zone cadrée sur l’appareil, sans envoi externe ni conservation de la capture dans la fiche. Le bouton de photo de plaque reste indépendant. Le mode hors connexion nécessite un chargement en ligne complet de la mise à jour.
 
 Les fichiers du dossier ocr proviennent de Tesseract.js 7.0.0 et tesseract.js-core 7.0.0 (Apache 2.0, licences incluses). Le modèle anglais est issu de @tesseract.js-data/eng 1.0.0, variante 4.0.0_best_int de Tesseract, décompressée pour un accès local.
+
+## Véhicules occasion
+
+Le parc affiche une fiche par plaque ou VIN saisi. Le bouton Ajouter crée une fiche, la recherche et le scanner retrouvent une référence existante. Les anciennes préparations et mises à la route gardent leur historique distinct.
+
+Dans Relevés, renseigner la date et l’heure, toucher le compteur pour saisir les kilomètres, choisir la motorisation et ajuster les niveaux au curseur ou au clavier. Un tiret indique une valeur inconnue. Choisir le voyant correspondant au défaut le plus grave et détailler les anomalies dans Observations. À la création du relevé suivant, un défaut en cours est repris pour vérification. Sélectionner Aucun défaut et mettre à jour le commentaire si le problème est résolu.
+
+Dans Nettoyage, ajouter une intervention datée avec les tâches effectuées. Utiliser + Nouveau à chaque passage afin de conserver les précédents. Pour corriger un passage existant, le choisir dans l’historique. Enregistrer la fiche pour conserver toutes les modifications sur l’appareil.
