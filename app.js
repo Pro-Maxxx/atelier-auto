@@ -27,7 +27,7 @@ function store(mode,action,name='visits'){
  tx.oncomplete=()=>resolve(req?.result);tx.onabort=()=>reject(tx.error)
  })
 }
-async function load(){records=(await store('readonly',s=>s.getAll())).sort((a,b)=>b.time-a.time)}
+async function load(){records=(await store('readonly',s=>s.getAll())).sort((a,b)=>modifiedAt(b)-modifiedAt(a))}
 async function init(){
  $('#backup').innerHTML=icon('backup');
  const req=indexedDB.open('atelier-auto-v1',2);
@@ -43,39 +43,30 @@ function home(){
  const start=!used&&!road&&!dossier;
  app.innerHTML=`<nav><button aria-pressed="${start}">Préparation</button><button aria-pressed="${road}">Mise à la route</button><button aria-pressed="${used}">Véhicules occasion</button><button aria-pressed="${dossier}">Dossier Prépa</button></nav>
  ${resumeBanner()}
- ${dossier?'<h1 class="dossierTitle">Dossier Prépa</h1><button class="hero"><strong>Nouveau dossier</strong><span class="plus">'+icon('plus')+'</span></button>':(used?'':showcase())+'<h1 class="startTitle">'+(used?'Nouvelle occasion':road?'Nouvelle mise à la route':'Nouvelle préparation')+'</h1>'+logoStrip()}
- ${used?parkHead():''}
- ${road?`<div class="bar garageTitle"><h1>Mises à la route</h1><span class="counter">${new Set(records.filter(r=>!r.used&&r.road).map(r=>key(r.plate))).size}</span></div>`:''}
- ${start?'':`<div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="${dossier?'Client, n° OR, plaque ou VIN…':'Plaque, VIN ou modèle…'}" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>`}
+ ${dossier?'<h1 class="dossierTitle">Dossier Prépa</h1><button class="hero"><strong>Nouveau dossier</strong><span class="plus">'+icon('plus')+'</span></button>':showcase()+'<h1 class="startTitle">'+(used?'Nouvelle occasion':road?'Nouvelle mise à la route':'Nouvelle préparation')+'</h1>'+logoStrip()}
+ ${!dossier?'':`<div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="${dossier?'Client, n° OR, plaque ou VIN…':'Plaque, VIN ou modèle…'}" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>`}
  <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
  if($('#resume'))$('#resume').onclick=()=>restoreDraft(pending[0]);
  $('#manage').onclick=backup;$('#credits').onclick=creditPage;
  document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=i===1;used=i===2;dossier=i===3;parkFilter='all';query='';home()});
- if(start||road)slides();
  if(!dossier){
+  slides();
   document.querySelectorAll('.strip button').forEach(btn=>btn.onclick=()=>{
    const brand=btn.dataset.brand;
    edit(null,null,brand);if($('.client'))$('.client').open=true;
    if(brand==='Autre')$('#custom').focus();
    else $('#visual').click()
   });
-  if(start)return
+  return
  }
- $('#findScan').onclick=()=>openScanner($('.search input'),road);
- if(used){
-
-  document.querySelectorAll('#parkFilters button').forEach(btn=>btn.onclick=()=>{parkFilter=btn.dataset.filter;home()})
- }else if(dossier)$('.hero').onclick=()=>edit();
+ $('#findScan').onclick=()=>openScanner($('.search input'),false);
+ $('.hero').onclick=()=>edit();
  $('.search input').oninput=e=>{query=e.target.value;list()};list()
 }
 
 function list(){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
- if(dossier)return dossierList();if(used)return parkList();const groups=new Map();
- for(const r of records){if(r.used||!!r.road!==road)continue;const k=key(r.plate);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
- const found=[...groups.values()].filter(g=>g.some(matchesVehicle));
- $('#list').innerHTML=found.length?'':`<div class="empty">${icon(groups.size?'search':'car')}<h2>${groups.size?'Aucun résultat':'Ton garage est prêt'}</h2><p class="hint">${groups.size?'Essaie une autre plaque ou un autre modèle.':'Ajoute un véhicule pour retrouver ici ses photos et son historique.'}</p></div>`;
- for(const g of found){const r=g[0];item($('#list'),r,r.plate,r.model+' · '+g.length+' fiche'+(g.length>1?'s':'')+'<br>'+(r.road?r.stage+' · '+r.received:date(r.time)),()=>historyPage(key(r.plate)),true)}
+ dossierList()
 }
 function item(parent,r,title,detail,click,vehicle=false){
  const el=document.createElement('button');el.className='item';
@@ -89,7 +80,7 @@ function historyPage(k){
  reset();draft=null;dirty=false;group=k;
  app.innerHTML=pageHeading('Historique')+`<h1>${esc(g[0].plate)}</h1><p>${esc(g[0].model)}</p><button class="primary">${icon('plus')} ${road?'Nouvelle mise à la route':'Nouvelle préparation'}</button>`;
  $('#back').onclick=home;$('.primary').onclick=()=>edit(null,g[0]);
- for(const r of g)item(app,r,r.road?'Réception · '+r.received.split('-').reverse().join('/'):date(r.time),[r.road?'Mise à la route · '+r.stage+' · '+r.checks.length+' contrôle(s)':'Préparation · '+(r.level||'État non renseigné'),r.photos.length+' photo'+(r.photos.length===1?'':'s')].join(' · '),()=>edit(r))
+ for(const r of g)item(app,r,r.road?'Réception · '+r.received.split('-').reverse().join('/'):date(r.time),[r.road?'Mise à la route · '+r.stage+' · '+r.checks.length+' contrôle(s)':'Préparation · '+(r.level||'État non renseigné'),r.photos.length+' photo'+(r.photos.length===1?'':'s'),r.modifiedAt?'Modifié le '+date(modifiedAt(r)):'Modification inconnue'].join(' · '),()=>edit(r))
 }
 async function back(){
  if(!await keepDraft())return;
@@ -103,7 +94,7 @@ function edit(r,prev,brand='Audi',resume=null){
  reset();dirty=false;
  draft=resume?structuredClone(resume.data):r?structuredClone(r):{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',vin:prev?vehicleVin(prev):'',road,used,model:prev?.model||brand,level:'',tools:[],notes:'',photos:[]};
  const d=draft;const isRoad=!!d.road;if(d.used){d.readings??=[];d.washes??=[]}
- app.innerHTML=pageHeading(dossier?'Dossier Prépa':d.used?(r?'Fiche occasion':'Nouvelle occasion'):isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:d.used?'':`<small>${date(d.time)}</small>`}
+ app.innerHTML=pageHeading(dossier?'Dossier Prépa':d.used?(r?'Fiche occasion':'Nouvelle occasion'):isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:''}<div id="timestamps">${stamps(d,resume?.at)}</div>
  ${d.used&&r?'<details class="vehicleDetail"><summary>Modifier le véhicule</summary>':""}<section class="card"><h2>Véhicule</h2>${identifiers(d)}<small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
  <label class="pick">${icon('camera')} Photographier la plaque<input id="plateCam" type="file" accept="image/*" capture="environment"></label><div id="plates"></div></section>${d.used&&r?"</details>":""}
  ${!d.used&&!isRoad?clientForm(d):""}
@@ -113,7 +104,7 @@ function edit(r,prev,brand='Audi',resume=null){
  <h3>Autres photos</h3><div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
  <section class="card" ${isRoad||d.used?"hidden":""}><h2>Matériel et produits</h2>${gear.map(g=>`<label class="check"><input type="checkbox" value="${g}" ${d.tools.includes(g)?'checked':''}>${g}</label>`).join('')}
  <label class="field" for="other">Autres produits ou outils</label><input id="other" value="${esc(d.other)}"></section>
- <div class="dock"><small id="draftState" role="status"></small><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
+ <div class="dock"><small id="draftState" role="status"></small><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button><button class="danger" id="removeVehicle">Supprimer le dossier du véhicule</button>':''}`;
  $('#back').onclick=back;
  if(dossier&&r&&!group){
   const history=document.createElement('button');history.className='secondary';history.textContent='Historique du véhicule';
@@ -124,6 +115,7 @@ function edit(r,prev,brand='Audi',resume=null){
  if(d.used)parkSetup(d,!r&&!resume,resume);if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
  app.oninput=()=>{if(draft)dirty=true};
  $('#save').onclick=save;
+ if(r)$('#removeVehicle').onclick=()=>removeVehicle(r);
  if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await finishRecord(r,true);await load();d.used||dossier?home():historyPage(group)}};
  for(const id of ['plateCam','cam','album','arrivalCam','arrivalAlbum','finishCam','finishAlbum',...($('#orders')?['orderCam','orderAlbum']:[]),...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
  const input=e.target,start=d.photos.length;dirty=true;busy=true;$('#save').disabled=true;
@@ -175,7 +167,8 @@ async function save(){
  }
  Object.assign(draft,{plate,vin,...fields()});
  busy=true;
- const saved=draft.used?parkRecord(draft):draft;try{await finishRecord(saved);await load();query='';if(saved.used||dossier||!group){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
+ const at=Date.now(),created=createdAt(draft);
+ const saved={...(draft.used?parkRecord(draft):draft),createdAt:created,modifiedAt:at,editDays:[...new Set([...(Array.isArray(draft.editDays)?draft.editDays:[]),localDay(modifiedAt(draft)),localDay(at)])]};try{await finishRecord(saved);await load();query='';if(saved.used||dossier||!group){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
  catch{alert('Enregistrement impossible. Vérifie l’espace libre avant de réessayer.')}finally{busy=false}
 }
 function show(html){modal.innerHTML=html+'<button class="secondary" id="close">Fermer</button>';$('#close').onclick=()=>modal.close();modal.showModal()}

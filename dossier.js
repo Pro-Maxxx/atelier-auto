@@ -53,6 +53,6 @@ function dossierList(){
  $('#list').innerHTML=rows.length?'':`<div class="empty">${icon('car')}<h2>${query?'Aucun résultat':'Aucun dossier'}</h2><p class="hint">Chaque préparation apparaît ici avec son client et son ordre de réparation.</p></div>`;
  for(const r of rows){
   const c=r.client||{},pages=r.photos.filter(p=>p.kind===orderKind).length;
-  item($('#list'),r,c.clientName||r.plate,[c.clientName?r.plate:'',r.model,new Date(r.time).toLocaleDateString('fr-FR')].filter(Boolean).join(' · ')+'<br>'+(c.orderNumber||'Ordre de réparation')+' · '+(pages?pages+(pages===1?' photo':' photos'):'Sans photo'),()=>edit(r),true)
+  item($('#list'),r,c.clientName||r.plate,[c.clientName?r.plate:'',r.model,'Créé le '+date(r.time)+(r.modifiedAt?' · Modifié le '+date(modifiedAt(r)):' · Modification inconnue')].filter(Boolean).join(' · ')+'<br>'+(c.orderNumber||'Ordre de réparation')+' · '+(pages?pages+(pages===1?' photo':' photos'):'Sans photo'),()=>edit(r),true)
  }
 }

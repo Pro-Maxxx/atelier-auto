@@ -54,3 +54,8 @@ Le diaporama présente 23 vues de modèles Audi et de concepts. Le défilement p
 
 ## Reprendre une fiche
 Dans Préparation, Mise à la route et Véhicules occasion, choisir un logo puis le modèle. La saisie crée un brouillon local, photos comprises. Attendre la mention « Brouillon enregistré sur cet appareil » avant de fermer. Le bouton Reprendre ma fiche ouvre le dernier brouillon. L’icône Historique permet de rechercher les autres brouillons et les fiches enregistrées. La corbeille du brouillon annule les modifications en cours sans effacer la fiche initiale. Enregistrer la fiche pour la faire figurer dans la sauvegarde ZIP.
+
+## Calendrier et dossiers
+Dans Historique, ouvrir Calendrier. Les points indiquent les jours avec une activité correspondant aux filtres. Choisir un jour pour retrouver les créations, modifications, réceptions, contrôles, relevés, nettoyages et photos. Les dates antérieures non enregistrées ne peuvent pas être reconstituées. Le filtre Occasion donne accès aux voyants du parc.
+
+Au bas des fiches enregistrées, distinguer la suppression de la fiche seule et celle du dossier. Vérifier la liste avant de confirmer. Le regroupement privilégie le VIN puis la plaque si le VIN manque et que la plaque ne correspond pas à plusieurs VIN connus. Les sauvegardes et copies externes restent séparées.

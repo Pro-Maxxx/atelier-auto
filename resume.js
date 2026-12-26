@@ -35,7 +35,7 @@ function writeDraft(){
    const x=structuredClone(snapshot());
    await store('readwrite',s=>s.put(x),'drafts');
    pending=[x,...pending.filter(p=>p.id!==x.id)];
-   if(version===revision&&!saveTimer&&active===draft)status.textContent='Brouillon enregistré sur cet appareil';
+   if(version===revision&&!saveTimer&&active===draft){status.textContent='Brouillon enregistré sur cet appareil';$('#timestamps').innerHTML=stamps(x.data,x.at)}
    return true
   }catch{
    if(active===draft)status.textContent='Brouillon non sauvegardé · Vérifie l’espace libre';
@@ -79,26 +79,48 @@ function restoreView(x){
 async function openHistory(){
  if(modal.open||!await keepDraft())return;
  show(`<h2 tabindex="-1" autofocus>Historique</h2><input id="historyQuery" type="search" placeholder="Plaque, VIN, modèle, client ou OR…" aria-label="Rechercher dans l’historique">
- <select id="historyType" aria-label="Filtrer l’historique"><option value="">Toutes les fiches</option><option>Préparation</option><option>Mise à la route</option><option>Occasion</option></select><div id="historyRows"></div>`);
- const box=$('#historyRows');
+ <div class="dateTools"><button id="calendarToggle" aria-controls="calendar">Calendrier</button><button id="allDates" hidden>Toutes les dates</button></div><section id="calendar" hidden></section>
+ <select id="historyType" aria-label="Filtrer l’historique"><option value="">Toutes les fiches</option><option>Préparation</option><option>Mise à la route</option><option>Occasion</option></select><div id="voFilters" hidden></div><div id="historyRows"></div>`);
+ const box=$('#historyRows'),calendar=journalCalendar(draw);
+ let severity='all';
+ $('#voFilters').innerHTML=parkHead();
+ $('#voFilters .parkHead').remove();
+ document.querySelectorAll('#parkFilters button').forEach(b=>b.onclick=()=>{severity=b.dataset.filter;draw()});
  function draw(){
   const q=key($('#historyQuery').value),type=$('#historyType').value;
-  const match=r=>(!type||section(r)===type)&&[r.plate,r.vin,r.model,r.client?.clientName,r.client?.orderNumber].some(s=>key(s||'').includes(q));
-  box.replaceChildren();
-  for(const [title,rows] of [['Brouillons',pending.filter(x=>match(x.data))],['Fiches enregistrées',records.filter(match)]]){
+  const filter=r=>(!type||section(r)===type)&&[r.plate,r.vin,r.model,r.client?.clientName,r.client?.orderNumber].some(s=>key(s||'').includes(q));
+  $('#voFilters').hidden=type!=='Occasion';
+  document.querySelectorAll('#parkFilters button').forEach(b=>b.setAttribute('aria-pressed',String(severity===b.dataset.filter)));
+  const days=new Set(),logs=new Map();
+  function match(r,at){
+   if(!filter(r)||type==='Occasion'&&severity!=='all'&&!hasLevel(latest(r.readings),+severity))return false;
+   const events=activities(r,at);
+   for(const day of events.keys())days.add(day);
+   logs.set(r,events.get(calendar.day));
+   return !calendar.day||events.has(calendar.day)
+  }
+  box.replaceChildren();box.scrollTop=0;
+  for(const [title,rows] of [['Brouillons',pending.filter(x=>match(x.data,x.at))],['Fiches enregistrées',records.filter(r=>match(r))]]){
    if(!rows.length)continue;
    const h=document.createElement('h3');h.textContent=title;box.append(h);
    for(const row of rows){
     const isDraft=title==='Brouillons',r=isDraft?row.data:row;
     const line=document.createElement('div');line.className='historyLine';
     const btn=document.createElement('button');
-    btn.innerHTML='<span class="grow">'+esc(r.plate||r.vin||'Sans plaque')+' · '+esc(r.model)+'<small>'+section(r)+' · '+date(isDraft?row.at:r.time)+'</small></span>'+icon('next');
+    btn.innerHTML='<span class="grow">'+esc(r.plate||r.vin||'Sans plaque')+' · '+esc(r.model)+'<small>'+section(r)+'</small>'+stamps(r,isDraft?row.at:modifiedAt(r))+
+      (calendar.day?'<span class="events">'+[...logs.get(r)].map(esc).join('<br>')+'</span>':'')+
+      (r.used?parkSummary(r,calendar.day):'')+'</span>'+icon('next');
     btn.onclick=()=>{
      modal.close();
      if(isDraft)return restoreDraft(row);
      const savedDraft=pending.find(x=>x.id===r.id);
      if(savedDraft)return restoreDraft(savedDraft);
-     road=!!r.road;used=!!r.used;dossier=!used&&!road;query='';parkFilter='all';group='';edit(r)
+     road=!!r.road;used=!!r.used;dossier=!used&&!road;query='';parkFilter='all';group='';edit(r);
+     if(r.used&&calendar.day){
+      const matchDay=x=>x.at.slice(0,10)===calendar.day;
+      const wash=draft.washes.find(matchDay),entry=wash||draft.readings.find(matchDay);
+      if(entry)draft.focusIssue(!!wash,entry)
+     }
     };
     line.append(btn);
     if(isDraft){
@@ -115,7 +137,7 @@ async function openHistory(){
     box.append(line)
    }
   }
-  if(!box.children.length)box.textContent='Aucune fiche trouvée.'
+  calendar.update(days);if(!box.children.length)box.textContent=calendar.day?'Aucune activité ce jour.':'Aucune fiche trouvée.'
  }
  $('#historyQuery').oninput=draw;$('#historyType').onchange=draw;draw()
 }
