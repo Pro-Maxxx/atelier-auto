@@ -19,7 +19,7 @@ const levels=['Propre','Sale','Très sale'], gear=['Injecteur-extracteur','Aspir
 let db,records=[],draft,dirty=false,urls=[],timer,query='',group='',busy=false;
 function toast(message){clearTimeout(timer);$('#toast').textContent=message;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,3000)}
 function url(blob){let u=URL.createObjectURL(blob);urls.push(u);return u}
-function reset(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];window.scrollTo(0,0)}
+function reset(){stopSlides();urls.forEach(u=>URL.revokeObjectURL(u));urls=[];window.scrollTo(0,0)}
 function store(mode,action){
  return new Promise((resolve,reject)=>{
  const tx=db.transaction('visits',mode), req=action(tx.objectStore('visits'));
@@ -80,7 +80,8 @@ function edit(r,prev){
  ${!d.used&&!isRoad?clientForm(d):""}
  ${d.used?parkForm(d):isRoad?roadForm(d):`<section class="card"><h2>État à l’arrivée</h2><div class="options">${levels.map(l=>`<label><input type="radio" name="level" value="${l}" ${d.level===l?'checked':''}><span>${l}</span></label>`).join('')}</div>
  <label class="field" for="notes">Observations</label><textarea id="notes" placeholder="Taches, rayures, zones à traiter…">${esc(d.notes)}</textarea></section>`}
- <section class="card"><h2>Photos de l’intervention</h2>${isRoad?`<div class="row"><img alt="" width="44" src="logos/odis.svg"><strong>Diagnostic ODIS</strong></div><label class="pick">${icon("camera")} Photographier ODIS ou un autre logiciel<input id="screenCam" type="file" accept="image/*" capture="environment"></label><p class="hint">Indique le contrôle et sa date dans la légende.</p>`:""}<div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
+ <section class="card"><h2>Photos de l’intervention</h2>${isRoad?`<div class="row"><img alt="" width="44" src="logos/odis.svg"><strong>Diagnostic ODIS</strong></div><label class="pick">${icon("camera")} Photographier ODIS ou un autre logiciel<input id="screenCam" type="file" accept="image/*" capture="environment"></label><p class="hint">Indique le contrôle et sa date dans la légende.</p>`:""}<div class="stages">${[['arrival','À l’arrivée'],['finish','Fin de préparation']].map(([id,title])=>`<div><h3>${title}</h3><div class="row"><label class="pick">${icon('camera')} Photo<input id="${id}Cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="${id}Album" type="file" accept="image/*" multiple></label></div><div id="${id}Pics"></div></div>`).join('')}</div>
+ <h3>Autres photos</h3><div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
  <section class="card" ${isRoad||d.used?"hidden":""}><h2>Matériel et produits</h2>${gear.map(g=>`<label class="check"><input type="checkbox" value="${g}" ${d.tools.includes(g)?'checked':''}>${g}</label>`).join('')}
  <label class="field" for="other">Autres produits ou outils</label><input id="other" value="${esc(d.other)}"></section>
  <div class="dock"><button class="primary" id="save">Enregistrer la fiche</button></div>${r?'<button class="danger" id="del">Supprimer cette fiche</button>':''}`;
@@ -90,18 +91,18 @@ function edit(r,prev){
  app.oninput=()=>{if(draft)dirty=true};
  $('#save').onclick=save;
  if(r)$('#del').onclick=async()=>{if(!busy&&confirm('Supprimer définitivement cette fiche et ses photos du navigateur ? Les copies externes resteront sur le téléphone.')){await store('readwrite',s=>s.delete(r.id));await load();d.used||dossier?home():historyPage(group)}};
- for(const id of ['plateCam','cam','album',...($('#orders')?['orderCam','orderAlbum']:[]),...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
+ for(const id of ['plateCam','cam','album','arrivalCam','arrivalAlbum','finishCam','finishAlbum',...($('#orders')?['orderCam','orderAlbum']:[]),...(isRoad?['screenCam']:[])])$('#'+id).onchange=async e=>{
  const input=e.target,start=d.photos.length;dirty=true;busy=true;$('#save').disabled=true;
  try{for(const f of input.files){if(!f.type.startsWith('image/')||f.type.includes('svg'))continue;
  const bitmap=await createImageBitmap(f);bitmap.close();
- d.photos.push({time:Date.now(),kind:id.startsWith('order')?orderKind:id==='plateCam'?'Plaque':id==='screenCam'?'Logiciel':isRoad?'Réception':d.used?'Véhicule':'Avant',blob:f,note:''})}}
+ d.photos.push({time:Date.now(),kind:id.startsWith('arrival')?'Avant':id.startsWith('finish')?'Après':id.startsWith('order')?orderKind:id==='plateCam'?'Plaque':id==='screenCam'?'Logiciel':isRoad?'Réception':d.used?'Véhicule':'Détail',blob:f,note:''})}}
  catch{alert('Photo illisible. Essaie une image JPEG ou PNG.')}
  finally{busy=false;$('#save').disabled=false;input.value='';photos();if(id.startsWith('order')&&d.photos[start])scanOrder(d.photos[start])}
  };
  photos()
 }
 function photos(){
- urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('#plates').replaceChildren();$('#pics').replaceChildren();$('#orders')?.replaceChildren();
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];$('#plates').replaceChildren();$('#pics').replaceChildren();$('#arrivalPics').replaceChildren();$('#finishPics').replaceChildren();$('#orders')?.replaceChildren();
  for(const p of draft.photos){
  const el=document.createElement('div'),u=url(p.blob);el.className='photo';
  el.innerHTML=`<button style="width:100%" aria-label="Agrandir"><img src="${u}" alt="${p.kind}"></button><div class="bar"><small>Ajoutée le ${date(p.time)}</small><button aria-label="Retirer">${icon('trash')}</button></div>
@@ -113,7 +114,7 @@ function photos(){
  if(p.kind===orderKind&&$('#orders')){
   const btn=document.createElement('button');btn.className='secondary reread';btn.innerHTML=icon('scan')+' Relire cette page';btn.onclick=()=>scanOrder(p);el.append(btn)
  }
- $(p.kind===orderKind&&$('#orders')?'#orders':p.kind==='Plaque'?'#plates':'#pics').append(el)
+ $(p.kind===orderKind&&$('#orders')?'#orders':p.kind==='Plaque'?'#plates':p.kind==='Avant'?'#arrivalPics':p.kind==='Après'?'#finishPics':'#pics').append(el)
  }
 }
 async function save(){
@@ -156,11 +157,11 @@ function backup(){
  const files={},meta=[];let i=0;
  for(const r of records){
  const photos=[];
- for(const p of r.photos){const file='Prépa-Auto By Maxxx/'+key(r.plate)+'_photos/'+(++i)+'.'+(p.blob.type.split('/')[1].replace(/[^a-z0-9]/gi,'')||'jpg');files[file]=new Uint8Array(await p.blob.arrayBuffer());photos.push({kind:p.kind,time:p.time,note:p.note,file,type:p.blob.type})}
+ for(const p of r.photos){const file='Maxxx-Autos/'+key(r.plate)+'_photos/'+(++i)+'.'+(p.blob.type.split('/')[1].replace(/[^a-z0-9]/gi,'')||'jpg');files[file]=new Uint8Array(await p.blob.arrayBuffer());photos.push({kind:p.kind,time:p.time,note:p.note,file,type:p.blob.type})}
  meta.push({...r,photos})
  }
  files['atelier.json']=fflate.strToU8(JSON.stringify(meta,null,2));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}));a.download='Prépa-Auto By Maxxx-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);result.textContent='Téléchargement demandé. Vérifie le fichier dans Téléchargements.'
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fflate.zipSync(files,{level:0})],{type:'application/zip'}));a.download='Maxxx-Autos-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);result.textContent='Téléchargement demandé. Vérifie le fichier dans Téléchargements.'
  }catch{result.textContent='Export impossible. Vérifie l’espace disponible.'}finally{btn.disabled=false}
  };
  $('#import').onchange=async e=>{
@@ -185,5 +186,6 @@ function backup(){
  }
 }
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+setTimeout(()=>$('#intro')?.remove(),2200);
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Mode hors connexion indisponible'));

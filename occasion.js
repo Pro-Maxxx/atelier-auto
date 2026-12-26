@@ -38,8 +38,8 @@ function parkCard(r){
  <small class="row">${parkIcon('meter')} ${a?'Relevé du '+when(a.at):'Aucun relevé'}</small>
  <small class="row">${parkIcon('clean')} ${c?'Nettoyé le '+when(c.at):'Aucun nettoyage enregistré'}</small>`;
  const image=el.querySelector('.parkPic');
- if(pic)image.innerHTML='<img alt="" src="'+url(pic.blob)+'">';
- else readyPhotos.then(()=>{if(imageIndex.has(r.model))image.innerHTML='<img alt="" src="'+imageIndex.get(r.model)+'">'});
+ if(pic)image.innerHTML='<img alt="" src="'+url(pic.blob)+'">'
+ else readyPhotos.then(()=>{if(imageIndex.has(r.model))image.innerHTML=modelPhoto(r.model)});
  el.onclick=()=>edit(r);$('#list').append(el)
 }
 function parkList(){

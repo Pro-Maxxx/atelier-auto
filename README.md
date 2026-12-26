@@ -1,4 +1,4 @@
-# Prépa-Auto By Maxxx
+# Maxxx-Autos
 
 Carnet de préparation automobile en français, optimisé pour Android. Site statique sans API, sans suivi et sans synchronisation des dossiers.
 
@@ -24,7 +24,7 @@ Servir ce dossier en HTTPS ou sur localhost. Aucun processus de compilation néc
 
 Le deuxième onglet suit les réceptions, les contrôles batterie datés, les anomalies et les photos du logiciel. Utiliser le numéro de châssis comme identifiant si nécessaire. Les deux onglets partagent un historique pour une même référence. La reconnaissance des plaques déjà enregistrées est locale. Aucune API de recherche externe ne reçoit les immatriculations.
 
-Dans « Dossier photos et sauvegarde », choisir un dossier du stockage interne, par exemple Images. Un sous-dossier Prépa-Auto By Maxxx y sera créé. La première copie reprend les photos existantes, puis chaque enregistrement copie les photos de la fiche. Si une autorisation expire, relancer la copie depuis ce menu. Le dossier contient les images originales, sans les notes. Les suppressions de fiches ne suppriment pas ces copies. Sans accès aux dossiers, extraire le ZIP de sauvegarde.
+Dans « Dossier photos et sauvegarde », choisir un dossier du stockage interne, par exemple Images. Un sous-dossier Maxxx-Autos y sera créé. La première copie reprend les photos existantes, puis chaque enregistrement copie les photos de la fiche. Si une autorisation expire, relancer la copie depuis ce menu. Le dossier contient les images originales, sans les notes. Les suppressions de fiches ne suppriment pas ces copies. Sans accès aux dossiers, extraire le ZIP de sauvegarde.
 
 Les visuels des dix marques proviennent de [Volkswagen Group](https://www.volkswagen-group.com/en/brands-and-brand-groups-15811). Le pictogramme de diagnostic ODIS est une illustration indépendante.
 
@@ -48,3 +48,6 @@ Dans Nettoyage, ajouter une intervention datée avec les tâches effectuées. Ut
 ## Lecture locale des ordres de réparation
 
 La première photo ajoutée par le bouton Photo OR ou Galerie est analysée sur cet appareil. Vérifier les suggestions avant de les appliquer. Les champs existants sont décochés. Le texte brut de lecture reste temporaire. Le format du document, les colonnes et la qualité du cliché influencent la reconnaissance. Modèle français [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/blob/main/fra.traineddata), licence Apache 2.0 (ocr/LICENSE-core.txt).
+
+## Maxxx-Autos
+Le diaporama présente 23 vues de modèles Audi et de concepts. Le défilement peut être suspendu et les animations sont désactivées si la réduction des mouvements est demandée. Les vignettes du catalogue utilisent des masques de détourage automatiques stockés dans contours.zip. Les crédits des photos restent disponibles depuis l’accueil. Les photos prises sur le téléphone ne sont pas détourées.
