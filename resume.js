@@ -1,20 +1,20 @@
 'use strict';
 let pending=[],lastWrite=Promise.resolve(true),saveTimer,revision=0;
-function section(r){return r.used?'Occasion':r.road?'Mise à la route':'Préparation'}
+function section(r){return r.used?(fleetOf(r)==='new'?'Neuf':'Occasion'):r.road?'Mise à la route':'Préparation'}
 function summary(r){return [section(r),r.model,r.plate||r.vin].filter(Boolean).join(' · ')}
 function resumeBanner(){
  const x=pending[0];
  return x?`<button id="resume">${icon('history')}<span class="grow">Reprendre ma fiche<small>${esc(summary(x.data))}</small></span>${icon('next')}</button>`:''
 }
 function fields(){
- return {model:selectedModel(),notes:$('#notes')?.value||'',other:$('#other').value,level:$('input[name=level]:checked')?.value||'',tools:[...document.querySelectorAll('.check input:checked:not(.task):not([name=defect])')].map(e=>e.value)}
+ return {...fleetFields(),model:selectedModel(),notes:$('#notes')?.value||'',other:$('#other').value,level:$('input[name=level]:checked')?.value||'',tools:[...document.querySelectorAll('.check input:checked:not(.task):not([name=defect])')].map(e=>e.value)}
 }
 function snapshot(){
  const {focusIssue,...base}=draft;
  const data={...base,...fields(),plate:$('#plate').value,vin:$('#vin').value};
  if(data.road)Object.assign(data,roadData());
  if($('#orders'))data.client=readClient();
- return {id:data.id,at:Date.now(),data,dossier,scroll:window.scrollY,client:$('.client')?.open,vehicle:$('.vehicleDetail')?.open,
+ return {id:data.id,at:Date.now(),data,dossier,view,scroll:window.scrollY,client:$('.client')?.open,vehicle:$('.vehicleDetail')?.open,
  brand:$('input[name=brand]:checked').value,option:$('#model').value,custom:$('#custom').value,
  wash:$('#readings')?.hidden,reading:$('#readings .logBody')?.dataset.index,cleaning:$('#washes .logBody')?.dataset.index}
 }
@@ -62,7 +62,7 @@ function finishRecord(record,remove=false){
 }
 function restoreDraft(x){
  const r=records.find(r=>r.id===x.id);
- road=!!x.data.road;used=!!x.data.used;dossier=!!x.dossier&&!road&&!used;group='';query='';parkFilter='all';
+ setView(recordView(x.data,['careNew','careUsed'].includes(x.view)));
  edit(r,null,x.brand,x)
 }
 function restoreView(x){
@@ -80,21 +80,23 @@ async function openHistory(){
  if(modal.open||!await keepDraft())return;
  show(`<h2 tabindex="-1" autofocus>Historique</h2><input id="historyQuery" type="search" placeholder="Plaque, VIN, modèle, client ou OR…" aria-label="Rechercher dans l’historique">
  <div class="dateTools"><button id="calendarToggle" aria-controls="calendar">Calendrier</button><button id="allDates" hidden>Toutes les dates</button></div><section id="calendar" hidden></section>
- <select id="historyType" aria-label="Filtrer l’historique"><option value="">Toutes les fiches</option><option>Préparation</option><option>Mise à la route</option><option>Occasion</option></select><div id="voFilters" hidden></div><div id="historyRows"></div>`);
+ <select id="historyType" aria-label="Filtrer l’historique"><option value="">Toutes les fiches</option><option>Préparation</option><option>Mise à la route</option><option>Occasion</option><option>Neuf</option><option>Entretien parc neuf</option><option>Entretien parc occasion</option></select><div id="voFilters" hidden></div><div id="historyRows"></div>`);
  const box=$('#historyRows'),calendar=journalCalendar(draw);
  let severity='all';
- $('#voFilters').innerHTML=parkHead();
- $('#voFilters .parkHead').remove();
- document.querySelectorAll('#parkFilters button').forEach(b=>b.onclick=()=>{severity=b.dataset.filter;draw()});
+ $('#voFilters').innerHTML=parkHead().replace('id="parkFilters"','class="faultFilters"');
+
+ modal.querySelectorAll('.faultFilters button').forEach(b=>b.onclick=()=>{severity=b.dataset.filter;draw()});
  function draw(){
   const q=key($('#historyQuery').value),type=$('#historyType').value;
-  const filter=r=>(!type||section(r)===type)&&[r.plate,r.vin,r.model,r.client?.clientName,r.client?.orderNumber].some(s=>key(s||'').includes(q));
+  const maintenance=type.startsWith('Entretien');
+  const filter=r=>(!type||section(r)===type||maintenance&&r.used&&type.endsWith(section(r).toLowerCase())&&r.washes.length)&&[r.plate,r.vin,r.model,r.client?.clientName,r.client?.orderNumber].some(s=>key(s||'').includes(q));
   $('#voFilters').hidden=type!=='Occasion';
-  document.querySelectorAll('#parkFilters button').forEach(b=>b.setAttribute('aria-pressed',String(severity===b.dataset.filter)));
+  modal.querySelectorAll('.faultFilters button').forEach(b=>b.setAttribute('aria-pressed',String(severity===b.dataset.filter)));
   const days=new Set(),logs=new Map();
   function match(r,at){
    if(!filter(r)||type==='Occasion'&&severity!=='all'&&!hasLevel(latest(r.readings),+severity))return false;
    const events=activities(r,at);
+   if(maintenance){for(const day of events.keys())if(!r.washes.some(w=>w.at.slice(0,10)===day))events.delete(day)}
    for(const day of events.keys())days.add(day);
    logs.set(r,events.get(calendar.day));
    return !calendar.day||events.has(calendar.day)
@@ -115,7 +117,7 @@ async function openHistory(){
      if(isDraft)return restoreDraft(row);
      const savedDraft=pending.find(x=>x.id===r.id);
      if(savedDraft)return restoreDraft(savedDraft);
-     road=!!r.road;used=!!r.used;dossier=!used&&!road;query='';parkFilter='all';group='';edit(r);
+     setView(recordView(r,maintenance));edit(r);if(maintenance&&!calendar.day){document.querySelectorAll('.switcher button')[1].click();$('#usedPanel').scrollIntoView()};
      if(r.used&&calendar.day){
       const matchDay=x=>x.at.slice(0,10)===calendar.day;
       const wash=draft.washes.find(matchDay),entry=wash||draft.readings.find(matchDay);

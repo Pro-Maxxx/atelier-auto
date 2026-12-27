@@ -109,7 +109,37 @@ dialog[open]:has(#historyRows)>:not(#historyRows){flex-shrink:0}
 .days [aria-pressed=true]:after{background:white}
 .events{display:block;margin:7px 0;font-weight:550;font-size:14px;padding-left:9px;border-left:3px solid #ee1741}
 #historyRows .faultTags{margin-top:5px}
-#voFilters #parkFilters{margin:0}
+#voFilters :is(#parkFilters,.faultFilters){margin:0}
 #historyRows .historyLine .stamps{font-size:12px}
 #historyRows .historyLine .danger{padding:5px}
 @media(max-height:740px){dialog[open]:has(#historyRows){gap:6px;padding:12px}.days button{min-height:34px}}
+main>nav.fleetNav{grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:6px;gap:0}
+main>nav.fleetNav button{display:flex;flex-direction:column;gap:3px;padding:8px 1px 10px;line-height:1.08;min-height:57px;font-size:clamp(13px,3.8vw,16px)}
+.fleetNav button span{font-size:clamp(11px,3vw,13px);font-weight:500;letter-spacing:0}
+.fleetNav button[aria-pressed=true] span{font-weight:700}
+.fleetNav button:nth-child(-n+3){border-bottom:1px solid #82889433}
+.fleetNav button[aria-pressed=true]:after{left:10%;right:10%}
+.fleetHeading{display:flex;justify-content:space-between;align-items:center;margin:22px 0 15px}
+.fleetHeading h1{font-size:26px;line-height:1.1;border-left:5px solid #e20032;padding-left:12px}
+.fleetHeading small{display:block;font-size:15px;letter-spacing:0;margin-top:5px}
+.fleetHeading b{font-size:23px;background:#888b961e;padding:5px 16px;border-radius:8px}
+.fleetHeading+.hint{margin-bottom:16px}
+#addStock{margin:0 0 10px}
+#addStock[aria-expanded=true] svg{transform:rotate(45deg)}
+#brandChoices[hidden]{display:none}
+#brandChoices .strip{margin-top:0}
+.stockSwitch{display:flex;margin:14px 0 10px;border-bottom:1px solid #85889455}
+.stockSwitch button{flex:1;font-size:14px;border-radius:0;border-bottom:3px solid transparent}
+.stockSwitch [aria-pressed=true]{border-color:#e20032}
+#carChoices{max-height:52dvh;overflow:auto}
+#carSearch,.dosTitle{margin-block:15px}
+#carChoices button{width:100%;text-align:left;border-bottom:1px solid #85889455}
+#carChoices small{display:block;font-size:13px;font-weight:450}
+.careAction{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;font-size:14px;font-weight:600;background:#8588941e;border-radius:6px;min-height:42px}
+.careAction svg{color:#eb1237;width:17px}
+#usedPanel{scroll-margin:10px}
+#toStock,#fromStock,#fromRoad{margin:12px 0}
+
+.prepList{margin-top:16px}
+.prepList summary{cursor:pointer;padding:12px 14px;border:1px solid #878a9344;border-radius:9px;font-weight:650}
+.prepList[open] summary{margin-bottom:12px}

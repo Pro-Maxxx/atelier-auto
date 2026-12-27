@@ -1,6 +1,7 @@
 'use strict';
 let used=false,parkFilter='all';
 const operations={
+ 'Suivi du parc':['Contrôle visuel','Contrôle batterie 12 V','Recharge batterie 12 V','Recharge électrique','Pression des pneus','Contrôle des niveaux','Déplacement sur le parc'],
  'Extérieur':['Lavage au rouleau','Nettoyeur haute pression (Kärcher)','Prélavage / mousse','Lavage à la main','Retrait des insectes','Jantes et pneus','Passages de roues','Bas de caisse','Séchage microfibre','Finition carrosserie'],
  'Habitacle':['Aspirateur','Dépoussiérage','Retrait de la terre et de la boue','Nettoyant multi-surfaces','Injecteur-extracteur','Sièges et tissus','Entretien du cuir','Tapis et moquettes','Plastiques et tableau de bord','Coffre','Seuils de portes','Désodorisation'],
  'Vitres et finitions':['Vitres intérieures','Vitres extérieures','Rétroviseurs','Écrans et surfaces laquées','Traces de doigts','Contrôle final']
@@ -23,32 +24,39 @@ function lamp(severity){
  const n=[0,1,2].includes(severity)?severity:-1;
  return '<span class="lamp level'+n+'">'+(n>0?parkIcon('warn'):'<i></i>')+(warningNames[n]||'À contrôler')+'</span>'
 }
-function parkHead(){
- const rows=records.filter(r=>r.used);
- return `<div class="parkHead"><div><small>PARC OCCASION</small><h1>${rows.length} véhicule${rows.length===1?'':'s'}</h1></div></div>
+function parkHead(rows=records.filter(r=>r.used&&fleetOf(r)==='used')){
+ return `
  <div id="parkFilters">${[['all','Tous'],[1,'Mineurs'],[2,'Importants']].map(([value,label])=>`<button data-filter="${value}" aria-pressed="${parkFilter===String(value)}">${value==='all'?'':'<i class="level'+value+'"></i>'}${label} <b>${value==='all'?rows.length:rows.filter(r=>hasLevel(latest(r.readings),value)).length}</b></button>`).join('')}</div>`
 }
 function parkCard(r){
  const a=latest(r.readings),c=latest(r.washes),el=document.createElement('button');
  el.className='parkCar';
  const pic=r.photos.find(p=>p.kind==='Véhicule')||r.photos.find(p=>p.kind==='Plaque')||r.photos[0];
- el.innerHTML=`<span class="row"><span class="parkPic">${parkIcon('meter')}</span><span class="grow"><b>${esc(r.plate)}</b><small>${esc(r.model)}</small></span>${icon('next')}</span>
+ el.innerHTML=`<span class="row"><span class="parkPic">${parkIcon('meter')}</span><span class="grow"><b>${esc(r.plate)}</b><small>${esc(r.model)}${r.spot?" · "+esc(r.spot):""}</small></span>${icon('next')}</span>
  <span class="row carState">${faultSummary(a,true)}<strong>${distance(a?.km)} km</strong></span>
  ${a?'<span class="row miniGauges">'+['fuel','charge'].filter(k=>a[k]!=null).map(k=>`<span>${parkIcon(k)}<meter min="0" max="100" value="${Number(a[k])}"></meter>${Number(a[k])} %</span>`).join('')+'</span>':''}
  <small class="row">${parkIcon('meter')} ${a?'Relevé du '+when(a.at):'Aucun relevé'}</small>
- <small class="row">${parkIcon('clean')} ${c?'Nettoyé le '+when(c.at):'Aucun nettoyage enregistré'}</small>`;
+ <small class="row">${parkIcon('clean')} ${c?'Entretien le '+when(c.at):'Aucun entretien enregistré'}</small>`;
  const image=el.querySelector('.parkPic');
+ if(careMode())el.insertAdjacentHTML('beforeend','<span class="careAction">'+icon('plus')+' Ajouter un entretien</span>');
  if(pic)image.innerHTML='<img alt="" src="'+url(pic.blob)+'">'
  else readyPhotos.then(()=>{if(imageIndex.has(r.model))image.innerHTML=modelPhoto(r.model)});
- el.onclick=()=>edit(r);$('#list').append(el)
+ el.onclick=()=>openStock(r);$('#list').append(el)
 }
 function parkList(){
- const rows=records.filter(r=>r.used&&(parkFilter==='all'||hasLevel(latest(r.readings),Number(parkFilter)))&&(matchesVehicle(r)));
+ const rows=fleetRows().filter(r=>(parkFilter==='all'||hasLevel(latest(r.readings),Number(parkFilter)))&&(matchesVehicle(r)||key(r.spot||"").includes(key(query))));
  $('#list').innerHTML=rows.length?'':`<div class="empty">${icon('car')}<h2>${query||parkFilter!=='all'?'Aucun véhicule trouvé':'Ton parc est vide'}</h2><p class="hint">${query||parkFilter!=='all'?'Modifie la recherche ou le filtre.':'Ajoute un véhicule pour suivre son état et ses nettoyages.'}</p></div>`;
+ if(!rows.length&&!query&&parkFilter==='all'){
+  if(archived)$('#list').innerHTML='<p class="hint">Aucune sortie de stock.</p>';
+  if(careMode()){
+   $('#list').innerHTML='<button class="secondary" id="toStock">Accéder au stock '+(newFleet()?'neuf':'occasion')+'</button>';
+   $('#toStock').onclick=()=>{setView(newFleet()?'new':'used');home()}
+  }
+ }
  rows.forEach(parkCard)
 }
 function parkForm(d){
- return `<div id="usedPanel"><div class="switcher"><button aria-pressed="true">${parkIcon('meter')} Relevés</button><button aria-pressed="false">${parkIcon('clean')} Nettoyage</button></div>
+ return `<div id="usedPanel"><div class="switcher"><button aria-pressed="true">${parkIcon('meter')} Relevés</button><button aria-pressed="false">${parkIcon('clean')} Entretien</button></div>
  <section id="readings"></section><section id="washes" hidden></section></div>`
 }
 function gauge(name,label,value){
@@ -62,7 +70,7 @@ function gauge(name,label,value){
  <label>${label}<input type="range" min="0" max="100" value="${Number(v)}" aria-label="${label} en pourcentage"></label>
  <div class="dialValue"><input type="number" inputmode="numeric" min="0" max="100" id="${name}" placeholder="—" value="${value==null?'':Number(v)}" aria-label="Valeur ${label}"> %</div></div>`
 }
-function parkSetup(d,isNew,resume){
+function parkSetup(d,isNew,resume,startCare){
  let tab=0;
  const buttons=[...document.querySelectorAll('.switcher button')];
  function selectTab(index){tab=index;buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===tab)));$('#readings').hidden=!!tab;$('#washes').hidden=!tab}
@@ -71,7 +79,7 @@ function parkSetup(d,isNew,resume){
  function render(wash,chosen){
   const parent=$(wash?'#washes':'#readings'),arr=wash?d.washes:d.readings;
   const list=arr.slice().sort((a,b)=>b.at.localeCompare(a.at)),entry=chosen||list[0];
-  const title=wash?'nettoyage':'relevé';
+  const title=wash?'entretien':'relevé';
   parent.innerHTML=`<div class="bar logBar"><h2>${entry?(entry===list[0]?'Dernier ':'Ancien ')+title:'Aucun '+title}</h2><button class="addLog">${icon('plus')} Nouveau</button></div>`;
   if(entry){
    parent.insertAdjacentHTML('beforeend',`<div class="logBody"><label class="field">Date et heure du ${title}<input type="datetime-local" value="${esc(entry.at)}"></label>${wash?washView(entry):readingView(entry)}<button class="danger removeLog">Retirer ce ${title}</button></div>${history(list,wash,entry)}`);
@@ -82,7 +90,7 @@ function parkSetup(d,isNew,resume){
    const notes=parent.querySelector('textarea');notes.oninput=()=>entry.notes=notes.value;
    if(wash)parent.querySelectorAll('.task').forEach(check=>check.onchange=()=>{entry.tasks=[...parent.querySelectorAll('.task:checked')].map(e=>e.value)});
    else bindReading(entry)
-  }else parent.insertAdjacentHTML('beforeend','<small>'+(wash?'Ajoute un nettoyage pour cocher les tâches réalisées.':'Ajoute un relevé pour noter le kilométrage, les niveaux et les éventuels défauts.')+'</small>');
+  }else parent.insertAdjacentHTML('beforeend','<small>'+(wash?'Ajoute un entretien pour cocher les tâches réalisées.':'Ajoute un relevé pour noter le kilométrage, les niveaux et les éventuels défauts.')+'</small>');
   parent.querySelector('.addLog').onclick=()=>{
    if(entry&&!hasData(entry,wash)){toast('Complète d’abord le '+title+' en cours');return}
    const x=wash?{tasks:[]}:{drive:list[0]?.drive||0,km:null,fuel:null,charge:null,severity:null};
@@ -90,7 +98,8 @@ function parkSetup(d,isNew,resume){
   }
  }
  if(isNew)d.readings.push({at:nowLocal(),drive:0,km:null,fuel:null,charge:null,severity:null,notes:''});
- render(false,d.readings[resume?.reading]);render(true,d.washes[resume?.cleaning]);selectTab(0);
+ if(startCare)d.washes.unshift({at:nowLocal(),tasks:[],notes:""});
+ render(false,d.readings[resume?.reading]);render(true,d.washes[startCare?0:resume?.cleaning]);selectTab(0);
  d.focusIssue=(wash,x)=>{selectTab(wash?1:0);render(wash,x);$('#usedPanel').scrollIntoView()}
 }
 function hasData(x,wash){return x.notes.trim()||(wash?x.tasks.length:x.km!=null||x.fuel!=null||x.charge!=null||x.severity!=null||faultsOf(x).length>0)}

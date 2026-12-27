@@ -38,35 +38,9 @@ async function init(){
  req.onerror=()=>app.textContent='Stockage indisponible. Ouvre le site dans Chrome hors navigation privée.';
  req.onsuccess=async()=>{db=req.result;db.onversionchange=()=>db.close();await load();pending=(await store('readonly',s=>s.getAll(),'drafts')).sort((a,b)=>b.at-a.at);setupResume();home();$('#backup').onclick=backup}
 }
-function home(){
- reset();draft=null;dirty=false;group='';
- const start=!used&&!road&&!dossier;
- app.innerHTML=`<nav><button aria-pressed="${start}">Préparation</button><button aria-pressed="${road}">Mise à la route</button><button aria-pressed="${used}">Véhicules occasion</button><button aria-pressed="${dossier}">Dossier Prépa</button></nav>
- ${resumeBanner()}
- ${dossier?'<h1 class="dossierTitle">Dossier Prépa</h1><button class="hero"><strong>Nouveau dossier</strong><span class="plus">'+icon('plus')+'</span></button>':showcase()+'<h1 class="startTitle">'+(used?'Nouvelle occasion':road?'Nouvelle mise à la route':'Nouvelle préparation')+'</h1>'+logoStrip()}
- ${!dossier?'':`<div class="row findCar"><label class="search">${icon('search')}<input type="search" placeholder="${dossier?'Client, n° OR, plaque ou VIN…':'Plaque, VIN ou modèle…'}" value="${esc(query)}" aria-label="Rechercher"></label><button id="findScan" aria-label="Scanner une plaque ou un VIN">${icon("scan")}</button></div><div id="list"></div>`}
- <div class="local">${icon('lock')} Données sur cet appareil uniquement</div><button id="manage" class="secondary">Dossier photos et sauvegarde</button><button id="credits">Crédits photos</button>`;
- if($('#resume'))$('#resume').onclick=()=>restoreDraft(pending[0]);
- $('#manage').onclick=backup;$('#credits').onclick=creditPage;
- document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{road=i===1;used=i===2;dossier=i===3;parkFilter='all';query='';home()});
- if(!dossier){
-  slides();
-  document.querySelectorAll('.strip button').forEach(btn=>btn.onclick=()=>{
-   const brand=btn.dataset.brand;
-   edit(null,null,brand);if($('.client'))$('.client').open=true;
-   if(brand==='Autre')$('#custom').focus();
-   else $('#visual').click()
-  });
-  return
- }
- $('#findScan').onclick=()=>openScanner($('.search input'),false);
- $('.hero').onclick=()=>edit();
- $('.search input').oninput=e=>{query=e.target.value;list()};list()
-}
-
 function list(){
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
- dossierList()
+ if(used)parkList();else dossierList()
 }
 function item(parent,r,title,detail,click,vehicle=false){
  const el=document.createElement('button');el.className='item';
@@ -86,19 +60,19 @@ async function back(){
  if(!await keepDraft())return;
  group?historyPage(group):home()
 }
-function edit(r,prev,brand='Audi',resume=null){
+function edit(r,prev,brand='Audi',resume=null,startCare=false){
  if(r&&!resume){
   const found=pending.find(x=>x.id===r.id);
   if(found)return restoreDraft(found)
  }
  reset();dirty=false;
  draft=resume?structuredClone(resume.data):r?structuredClone(r):{id:crypto.randomUUID(),time:Date.now(),plate:prev?.plate||'',vin:prev?vehicleVin(prev):'',road,used,model:prev?.model||brand,level:'',tools:[],notes:'',photos:[]};
- const d=draft;const isRoad=!!d.road;if(d.used){d.readings??=[];d.washes??=[]}
- app.innerHTML=pageHeading(dossier?'Dossier Prépa':d.used?(r?'Fiche occasion':'Nouvelle occasion'):isRoad?'Mise à la route':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:''}<div id="timestamps">${stamps(d,resume?.at)}</div>
+ const d=draft;const isRoad=!!d.road;if(d.used){if(!r&&!resume)d.fleet=newFleet()?'new':'used';d.readings??=[];d.washes??=[]}
+ app.innerHTML=pageHeading(d.used?(careMode()?'Entretien du parc':fleetOf(d)==='new'?'Véhicule neuf':'Véhicule d’occasion'):isRoad?'Mise à la route':dossier?'Dossier Prépa':r?'Modifier la préparation':'Nouvelle préparation')+`${d.used&&r?`<div class="voTitle"><h1>${esc(d.plate)}</h1><p>${esc(d.model)}</p></div>`:''}<div id="timestamps">${stamps(d,resume?.at)}</div>
  ${d.used&&r?'<details class="vehicleDetail"><summary>Modifier le véhicule</summary>':""}<section class="card"><h2>Véhicule</h2>${identifiers(d)}<small id="known"></small><div class="field">Marque</div><div id="brands" class="options"></div><label class="field" for="visual">Modèle</label><button id="visual"></button><select id="model" style="display:none"></select><input id="custom" maxlength="70" placeholder="Marque et modèle" hidden>
  <label class="pick">${icon('camera')} Photographier la plaque<input id="plateCam" type="file" accept="image/*" capture="environment"></label><div id="plates"></div></section>${d.used&&r?"</details>":""}
  ${!d.used&&!isRoad?clientForm(d):""}
- ${d.used?parkForm(d):isRoad?roadForm(d):`<section class="card"><h2>État à l’arrivée</h2><div class="options">${levels.map(l=>`<label><input type="radio" name="level" value="${l}" ${d.level===l?'checked':''}><span>${l}</span></label>`).join('')}</div>
+ ${d.used?fleetForm(d)+parkForm(d):isRoad?roadForm(d):`<section class="card"><h2>État à l’arrivée</h2><div class="options">${levels.map(l=>`<label><input type="radio" name="level" value="${l}" ${d.level===l?'checked':''}><span>${l}</span></label>`).join('')}</div>
  <label class="field" for="notes">Observations</label><textarea id="notes" placeholder="Taches, rayures, zones à traiter…">${esc(d.notes)}</textarea></section>`}
  <section class="card"><h2>Photos de l’intervention</h2>${isRoad?`<div class="row"><img alt="" width="44" src="logos/odis.svg"><strong>Diagnostic ODIS</strong></div><label class="pick">${icon("camera")} Photographier ODIS ou un autre logiciel<input id="screenCam" type="file" accept="image/*" capture="environment"></label><p class="hint">Indique le contrôle et sa date dans la légende.</p>`:""}<div class="stages">${[['arrival','À l’arrivée'],['finish','Fin de préparation']].map(([id,title])=>`<div><h3>${title}</h3><div class="row"><label class="pick">${icon('camera')} Photo<input id="${id}Cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="${id}Album" type="file" accept="image/*" multiple></label></div><div id="${id}Pics"></div></div>`).join('')}</div>
  <h3>Autres photos</h3><div class="row"><label class="pick">${icon('camera')} Photo<input id="cam" type="file" accept="image/*" capture="environment"></label><label class="pick">Galerie<input id="album" type="file" accept="image/*" multiple></label></div><div id="pics"></div></section>
@@ -112,7 +86,7 @@ function edit(r,prev,brand='Audi',resume=null){
   $('#del').before(history)
  }
  bindIdentifiers();vehiclePicker(d.model);
- if(d.used)parkSetup(d,!r&&!resume,resume);if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
+ if(d.used)parkSetup(d,!r&&!resume,resume,startCare);if(isRoad){(d.checks||[]).forEach(addCheck);$("#addCheck").onclick=()=>{dirty=true;addCheck()}}
  app.oninput=()=>{if(draft)dirty=true};
  $('#save').onclick=save;
  if(r)$('#removeVehicle').onclick=()=>removeVehicle(r);
@@ -154,9 +128,9 @@ async function save(){
  if($('#orders'))draft.client=readClient();
  if(!key(plate)){if($('.vehicleDetail'))$('.vehicleDetail').open=true;toast('Indique la plaque ou le VIN');$('#plate').focus();return}
  if(draft.used){
-  if(records.some(r=>r.used&&r.id!==draft.id&&(key(r.plate)===key(plate)||vin&&vehicleVin(r)===vin))){
+  if(records.some(r=>r.used&&fleetOf(r)===fleetOf(draft)&&r.id!==draft.id&&(key(r.plate)===key(plate)||vin&&vehicleVin(r)===vin))){
    if($('.vehicleDetail'))$('.vehicleDetail').open=true;
-   toast('Véhicule déjà présent dans le parc. Ouvre sa fiche.');$('#plate').focus();return
+   toast('Véhicule déjà présent. Vérifie aussi les sorties de stock.');$('#plate').focus();return
   }
   if(!validatePark(draft))return
  }
@@ -168,7 +142,7 @@ async function save(){
  Object.assign(draft,{plate,vin,...fields()});
  busy=true;
  const at=Date.now(),created=createdAt(draft);
- const saved={...(draft.used?parkRecord(draft):draft),createdAt:created,modifiedAt:at,editDays:[...new Set([...(Array.isArray(draft.editDays)?draft.editDays:[]),localDay(modifiedAt(draft)),localDay(at)])]};try{await finishRecord(saved);await load();query='';if(saved.used||dossier||!group){parkFilter='all';home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
+ const saved={...(draft.used?parkRecord(draft):draft),createdAt:created,modifiedAt:at,editDays:[...new Set([...(Array.isArray(draft.editDays)?draft.editDays:[]),localDay(modifiedAt(draft)),localDay(at)])]};try{await finishRecord(saved);await load();query='';if(saved.used||dossier||!group){parkFilter='all';if(saved.used&&!careMode())archived=!!saved.outOfStock;home()}else historyPage(key(plate));toast('Fiche enregistrée');autoCopy([saved]);navigator.storage?.persist?.().catch(()=>{})}
  catch{alert('Enregistrement impossible. Vérifie l’espace libre avant de réessayer.')}finally{busy=false}
 }
 function show(html){modal.innerHTML=html+'<button class="secondary" id="close">Fermer</button>';$('#close').onclick=()=>modal.close();modal.showModal()}

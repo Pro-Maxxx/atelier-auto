@@ -32,8 +32,9 @@ function activities(r,at){
   for(const c of r.checks)add(c.date,'Batterie · '+c.result+(c.detail?' · '+c.detail:''))
  }
  if(r.used){
+  add(r.entryDate,'Entrée en stock');
   for(const x of r.readings)if(hasData(x,false))add(x.at.slice(0,10),'Relevé'+(x.km==null?'':' · '+distance(x.km)+' km')+(activeFaults(x).length?' · '+activeFaults(x).map(f=>f.area||f.detail).join(', '):''));
-  for(const x of r.washes)if(hasData(x,true))add(x.at.slice(0,10),'Nettoyage · '+(x.tasks.join(', ')||x.notes))
+  for(const x of r.washes)if(hasData(x,true))add(x.at.slice(0,10),'Entretien · '+(x.tasks.join(', ')||x.notes))
  }
  for(const p of r.photos)add(localDay(p.time),'Photo · '+p.kind);
  return map

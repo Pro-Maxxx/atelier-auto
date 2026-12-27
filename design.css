@@ -27,11 +27,11 @@ h1{font-weight:600;letter-spacing:-1px;font-size:28px}h2{font-weight:650;letter-
 .parkHead{display:flex;align-items:center;justify-content:space-between;margin:21px 0 16px;gap:6px}
 .parkHead small,.odometer span{font-size:11px;letter-spacing:1.7px;font-weight:650}.parkHead small{color:var(--accent)}
 #newUsed{padding:10px 15px;font-size:15px}
-#parkFilters,.switcher,.lights{display:flex;gap:6px;margin-bottom:13px}
-#parkFilters button{background:white;font-size:clamp(11px,3.3vw,14px);padding:9px 5px;flex:auto;min-height:40px;border:1px solid var(--stroke);gap:5px}
-#parkFilters button[aria-pressed=true],.switcher button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
-#parkFilters b{font-variant-numeric:tabular-nums;font-weight:600;opacity:.8}
-#parkFilters i,.lamp i{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--signal,#9499a2)}
+:is(#parkFilters,.faultFilters),.switcher,.lights{display:flex;gap:6px;margin-bottom:13px}
+:is(#parkFilters,.faultFilters) button{background:white;font-size:clamp(11px,3.3vw,14px);padding:9px 5px;flex:auto;min-height:40px;border:1px solid var(--stroke);gap:5px}
+:is(#parkFilters,.faultFilters) button[aria-pressed=true],.switcher button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+:is(#parkFilters,.faultFilters) b{font-variant-numeric:tabular-nums;font-weight:600;opacity:.8}
+:is(#parkFilters,.faultFilters) i,.lamp i{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--signal,#9499a2)}
 .level0{--signal:#19805e;--tint:#e4f5ee;--label:#126045}.level1{--signal:#f28907;--tint:#fff0d6;--label:#884300}.level2{--signal:#df122d;--tint:#ffe4e8;--label:#ad001d}
 .lamp{display:inline-flex;align-items:center;gap:5px;color:var(--label,#535760);font-weight:600;font-size:13px;padding:6px 9px;border-radius:7px;background:var(--tint,#eff0f2)}
 .lamp svg{color:var(--signal);stroke-width:2.5;width:18px;height:18px}

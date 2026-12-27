@@ -59,3 +59,6 @@ Dans Préparation, Mise à la route et Véhicules occasion, choisir un logo puis
 Dans Historique, ouvrir Calendrier. Les points indiquent les jours avec une activité correspondant aux filtres. Choisir un jour pour retrouver les créations, modifications, réceptions, contrôles, relevés, nettoyages et photos. Les dates antérieures non enregistrées ne peuvent pas être reconstituées. Le filtre Occasion donne accès aux voyants du parc.
 
 Au bas des fiches enregistrées, distinguer la suppression de la fiche seule et celle du dossier. Vérifier la liste avant de confirmer. Le regroupement privilégie le VIN puis la plaque si le VIN manque et que la plaque ne correspond pas à plusieurs VIN connus. Les sauvegardes et copies externes restent séparées.
+
+## Stocks et entretien
+Les six onglets séparent les deux stocks, les dossiers de préparation, les mises à la route et les entretiens des deux parcs. Les anciennes fiches occasion restent dans le stock occasion. Le champ fleet distingue les stocks, avec la valeur new pour le neuf et used par défaut. Choisir « Depuis une mise à la route » pour préremplir un véhicule neuf. Le statut Sorti du stock conserve le dossier et retire le véhicule de la liste des entretiens à effectuer. Chaque passage sur le parc peut être daté et retrouvé dans le calendrier.

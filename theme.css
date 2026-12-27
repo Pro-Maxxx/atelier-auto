@@ -19,10 +19,10 @@ body:has(main>nav) header:after{right:116px}
  & header #theme,& header #backup,& body:has(main>nav) #backup{background:#f4f5f7;border-color:#dfe1e6}
  & .garageTitle h1,& .parkHead h1,& main:has(>nav) .empty,& .findCar input[type=search]{color:#131418}
  & .garageTitle .counter,& main:has(>nav) .placeholder,& main:has(>nav) .parkPic{background:#e5e7eb;color:#383a42}
- & main:has(>nav) :is(.item,.parkCar),& main:has(>nav) .findCar .search,& #parkFilters button{background:#fff;border-color:#d5d8df;color:#16171b}
+ & main:has(>nav) :is(.item,.parkCar),& main:has(>nav) .findCar .search,& :is(#parkFilters,.faultFilters) button{background:#fff;border-color:#d5d8df;color:#16171b}
  & .findCar input::placeholder,& main:has(>nav) :is(.empty .hint,.empty svg,.local,#credits,.item small,.parkCar small){color:#565b65}
  & main:has(>nav) #manage,& .miniGauges{border-color:#d2d5dd;color:#252730}
- & #parkFilters button[aria-pressed=true]{background:#141519;color:white;border-color:#141519}
+ & :is(#parkFilters,.faultFilters) button[aria-pressed=true]{background:#141519;color:white;border-color:#141519}
  & .parkHead small{color:#b00026}
  & .parkCar .lamp{color:var(--label,#444851);background:var(--tint,#eceef2)}
 }
